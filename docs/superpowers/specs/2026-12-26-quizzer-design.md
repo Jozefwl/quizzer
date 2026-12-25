@@ -1,6 +1,6 @@
 # Quizzer: dizajn
 
-Dátum: 2026-12-26. Stav: čaká na schválenie.
+Dátum: 2026-12-26. Stav: schválené 2026-12-26 so zmenou: mená v záverečnom prehľade.
 Značka **[návrh]** znamená, že to nepovedal Jozef, ale doplnil som to ja.
 
 ## 1. Zámer
@@ -97,7 +97,7 @@ Frontend si nový access token vypýta sám tesne pred vypršaním a tiež pri o
 4. Čas vyprší. Fáza `result`: počty a percentá, na PC aj na mobile, na `resultSeconds`.
 5. Ďalšia otázka ide sama. Tvorca má aj tlačidlá Preskočiť a Ukončiť. Preskočiť počas otázky ukončí hlasovanie hneď a ukáže výsledok, počas výsledku ide na ďalšiu otázku. Žiadna odpoveď sa tým nestratí. **[návrh]**
 6. Po poslednej otázke fáza `finished`, `quizRunning = false`. Mobil ukáže poďakovanie. Nikto nový sa nepripojí a link ukáže, že hra skončila.
-7. PC ukáže prehľad všetkých otázok s výsledkami. Tlačidlo **Autoscroll** pomaly prechádza dole po otázkach. Koliesko myši, dotyk alebo klávesa ho vypne.
+7. PC ukáže prehľad všetkých otázok s výsledkami a menami pri možnostiach. Tlačidlo **Autoscroll** pomaly prechádza dole po otázkach. Koliesko myši, dotyk alebo klávesa ho vypne.
 
 Zabudnutú hru server ukončí po 4 hodinách. **[návrh]** Výsledky ostanú tvorcovi v histórii kvízu. **[návrh]**
 
@@ -109,7 +109,7 @@ Jeden kvíz má naraz najviac jednu bežiacu hru; Spustiť pri bežiacej hre otv
 Základ je počet ľudí, ktorí odpovedali na **danú otázku**, nie počet pripojených. Pri `multiple` je to podiel ľudí, ktorí možnosť zaškrtli, takže súčet môže byť nad 100 %, a obrazovka to napíše. Bez odpovedí sú všade nuly.
 
 ### Kto čo zvolil
-Hlavná obrazovka a mobily ukazujú len súčty. Mená pri odpovediach vidí iba tvorca, v histórii hry po jej skončení. Mobil to hráčovi povie už pri zadaní mena: „Autor kvízu uvidí tvoje odpovede.“ **[návrh]**
+Počas hry ukazuje hlavná obrazovka aj mobily len súčty. Na konci, v prehľade odpovedí na PC, sú pri každej možnosti aj mená ľudí, ktorí ju zvolili (rozhodol Jozef). Rovnaký prehľad má tvorca v histórii. Mobily a verejné API mená nikdy nedostanú, len prihlásený tvorca. Mobil to hráčovi povie už pri zadaní mena: „Na konci sa tvoje odpovede ukážu na obrazovke s tvojím menom.“
 
 ### Zmena odpovede
 Kým beží čas, odpoveď sa dá zmeniť pri všetkých typoch. Pri jednom výbere stačí ťuknúť, pri viacerých je tlačidlo Odoslať. Server na každé odoslanie vráti stav:
@@ -245,7 +245,7 @@ Zoznam kvízov (vyhľadanie, kópia, šablóny, história), editor, prehľad na 
 - Obmedzenie pokusov na login a registráciu. Pripojenie do hry má voľnejší limit, lebo celá sála má často jednu IP adresu.
 - Obrázky len cez `https`, server ich nikdy nesťahuje. Prehliadač neposiela, z akej stránky prišiel.
 - CSP a ostatné hlavičky ako na blogu. Pody bez roota, read-only disk, zahodené capabilities.
-- Registrácia je otvorená. Premenná `REGISTRATION_OPEN=false` ju vypne. **[návrh]**
+- Registrácia je otvorená. Premenná `REGISTRATION_OPEN=false` ju vypne. Otvorenú registráciu potvrdil Jozef.
 
 ## 11. Terms of Service
 
