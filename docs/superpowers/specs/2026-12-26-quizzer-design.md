@@ -95,16 +95,21 @@ Frontend si nový access token vypýta sám tesne pred vypršaním a tiež pri o
 2. Tvorca klikne Začať. Fáza `question`, beží odpočet. QR kód je menší v rohu a pripojiť sa dá aj neskôr.
 3. Počas otázky vidno len „odpovedalo 12 z 18“. Percentá sa ukážu až po čase, aby neovplyvnili ostatných. **[návrh]**
 4. Čas vyprší. Fáza `result`: počty a percentá, na PC aj na mobile, na `resultSeconds`.
-5. Ďalšia otázka ide sama. Tvorca má aj tlačidlá Preskočiť a Ukončiť. **[návrh]**
+5. Ďalšia otázka ide sama. Tvorca má aj tlačidlá Preskočiť a Ukončiť. Preskočiť počas otázky ukončí hlasovanie hneď a ukáže výsledok, počas výsledku ide na ďalšiu otázku. Žiadna odpoveď sa tým nestratí. **[návrh]**
 6. Po poslednej otázke fáza `finished`, `quizRunning = false`. Mobil ukáže poďakovanie. Nikto nový sa nepripojí a link ukáže, že hra skončila.
 7. PC ukáže prehľad všetkých otázok s výsledkami. Tlačidlo **Autoscroll** pomaly prechádza dole po otázkach. Koliesko myši, dotyk alebo klávesa ho vypne.
 
 Zabudnutú hru server ukončí po 4 hodinách. **[návrh]** Výsledky ostanú tvorcovi v histórii kvízu. **[návrh]**
 
+Zmazanie kvízu zmaže aj jeho hry, hráčov a odpovede; editor sa predtým opýta. Kým hra beží, kvíz sa zmazať nedá. Zmazanie účtu najprv ukončí bežiace hry a potom zmaže všetko, čo k nemu patrí. **[návrh]**
+
 Jeden kvíz má naraz najviac jednu bežiacu hru; Spustiť pri bežiacej hre otvorí tú bežiacu. **[návrh]** Hra beží na serveri, takže zavretie okna na PC ju nezastaví a po návrate sa zobrazí aktuálny stav.
 
 ### Percentá
 Základ je počet ľudí, ktorí odpovedali na **danú otázku**, nie počet pripojených. Pri `multiple` je to podiel ľudí, ktorí možnosť zaškrtli, takže súčet môže byť nad 100 %, a obrazovka to napíše. Bez odpovedí sú všade nuly.
+
+### Kto čo zvolil
+Hlavná obrazovka a mobily ukazujú len súčty. Mená pri odpovediach vidí iba tvorca, v histórii hry po jej skončení. Mobil to hráčovi povie už pri zadaní mena: „Autor kvízu uvidí tvoje odpovede.“ **[návrh]**
 
 ### Zmena odpovede
 Kým beží čas, odpoveď sa dá zmeniť pri všetkých typoch. Pri jednom výbere stačí ťuknúť, pri viacerých je tlačidlo Odoslať. Server na každé odoslanie vráti stav:
@@ -164,7 +169,7 @@ Cudzí kvíz vracia 404, nie 403, aby sa nedalo zistiť, že existuje.
 ```
 
 ### Zdieľanie
-Prepínač Zdieľať nastaví `share = true` a vytvorí link `/s/<shareId>`. Na tejto adrese backend vráti malé HTML s Open Graph značkami (názov, popis, obrázok v štýle Quizzeru), lebo Facebook ani WhatsApp nespúšťajú JavaScript. Človeka hneď presmeruje na `/shared/<shareId>`. Tam vidí názov, popis a otázky, výsledky hier nie. Prihlásený si kvíz môže skopírovať k sebe. **[návrh]** Vypnutie zdieľania link okamžite zruší; nové zapnutie dá nový link.
+Prepínač Zdieľať nastaví `share = true` a vytvorí link `/s/<shareId>`. Na tejto adrese backend vráti malé HTML s Open Graph značkami (názov, popis, jeden spoločný obrázok v štýle Quizzeru pre všetky kvízy), lebo Facebook ani WhatsApp nespúšťajú JavaScript. Človeka hneď presmeruje na `/shared/<shareId>`. Tam vidí názov, popis a otázky, výsledky hier nie. Prihlásený si kvíz môže skopírovať k sebe. **[návrh]** Vypnutie zdieľania link okamžite zruší; nové zapnutie dá nový link.
 
 ## 9. Obrazovky
 
@@ -185,10 +190,25 @@ Prepínač Zdieľať nastaví `share = true` a vytvorí link `/s/<shareId>`. Na 
 ```
 Náhľady PC a mobilu sú skutočné screenshoty hotovej appky, vo svetlej aj tmavej verzii. Vyrobí ich skript, aby sa dali po zmene vzhľadu obnoviť.
 
-### Hlavné zobrazenie na PC
+### Hlavné zobrazenie na PC, počas otázky
 ```
 +--------------------------------------------------------------+
 | Otázka 3 / 10                                         0:14   |
+|                                                              |
+|   Koľko máš skúseností?                                      |
+|   [ obrázok, ak je ]                                         |
+|                                                              |
+|   A  Žiadne                    B  Trochu                     |
+|   C  Rok                       D  Viac rokov                 |
+|                                                    +------+  |
+| Odpovedalo 10 z 12       [Preskočiť] [Ukončiť]     |  QR  |  |
++----------------------------------------------------+------+--+
+```
+
+### Hlavné zobrazenie na PC, výsledok po vypršaní času
+```
++--------------------------------------------------------------+
+| Otázka 3 / 10                          Ďalšia otázka o 0:06  |
 |                                                              |
 |   Koľko máš skúseností?                                      |
 |   [ obrázok, ak je ]                                         |
@@ -221,7 +241,7 @@ Zoznam kvízov (vyhľadanie, kópia, šablóny, história), editor, prehľad na 
 - Heslá: scrypt z Node.js s vlastnou soľou, aspoň 10 znakov.
 - Refresh token sa pri použití vymení. Použitie starého zruší celú rodinu tokenov; výnimka je 10 sekúnd pre dve otvorené okná.
 - Cookie: `httpOnly`, `Secure`, `SameSite=Strict`, len pre `/api/auth`.
-- Každý vstup kontroluje schéma (Zod). Dotazy na kvízy vždy obsahujú `ownerId`.
+- Každý vstup kontroluje schéma (Zod). Dotazy na kvízy vždy obsahujú `ownerId`. Jediná výnimka je zdieľaný kvíz, ten sa hľadá podľa `shareId` a zároveň `share = true`.
 - Obmedzenie pokusov na login a registráciu. Pripojenie do hry má voľnejší limit, lebo celá sála má často jednu IP adresu.
 - Obrázky len cez `https`, server ich nikdy nesťahuje. Prehliadač neposiela, z akej stránky prišiel.
 - CSP a ostatné hlavičky ako na blogu. Pody bez roota, read-only disk, zahodené capabilities.
