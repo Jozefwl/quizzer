@@ -1,18 +1,20 @@
+import { useState } from 'react';
 import { useI18n } from '../i18n/I18n.jsx';
 import { MAX_OPTIONS, MIN_OPTIONS, isHttpsUrl, newOption, withType } from '../lib/quiz.js';
 import { Field } from './Field.jsx';
 import { Icon } from './Icon.jsx';
 
 /** One question in the editor. It never keeps its own copy, every change goes up through onChange. */
-export function QuestionEditor({ question, number, isLast, onChange, onMove, onRemove }) {
+export function QuestionEditor({ question, number, isLast, mistakes, onChange, onMove, onRemove }) {
   const { t } = useI18n();
+  const [wantsImage, setWantsImage] = useState(false);
   const set = (changes) => onChange({ ...question, ...changes });
   const setOption = (id, text) => set({ options: question.options.map((o) => (o.id === id ? { ...o, text } : o)) });
   // An empty number field is saved as null, so a person can delete "20" and type "45".
   const setNumber = (name) => (e) => set({ [name]: e.target.value === '' ? null : Number(e.target.value) });
 
   return (
-    <section className="question" aria-label={t('question_number', { number })}>
+    <section className="question" id={`question-${question.id}`} aria-label={t('question_number', { number })}>
       <div className="question-head">
         <span className="question-number">{number}</span>
         <div className="types" role="radiogroup" aria-label={t('type')}>
@@ -30,8 +32,12 @@ export function QuestionEditor({ question, number, isLast, onChange, onMove, onR
         </div>
       </div>
 
+      {mistakes.length > 0 && <div role="alert" className="error"><ul>{mistakes.map((code) => <li key={code}>{t(`problem_${code}`)}</li>)}</ul></div>}
       <Field as="textarea" rows={2} className="big" label={t('question_title')} value={question.title} maxLength={300} onChange={(e) => set({ title: e.target.value })} />
-      <Field label={t('image_link')} type="url" placeholder="https://" value={question.imageUrl} maxLength={2000} onChange={(e) => set({ imageUrl: e.target.value.trim() })} />
+      {wantsImage || question.imageUrl
+        ? <Field label={t('image_link')} type="url" placeholder="https://" autoFocus={wantsImage} value={question.imageUrl} maxLength={2000}
+            onChange={(e) => { setWantsImage(true); set({ imageUrl: e.target.value.trim() }); }} />
+        : <button type="button" className="button quiet small add-image" onClick={() => setWantsImage(true)}>{t('add_image')}</button>}
       {isHttpsUrl(question.imageUrl) && <img className="image-preview" src={question.imageUrl} alt={t('image_preview')} referrerPolicy="no-referrer" />}
 
       {question.type === 'yesno' ? (

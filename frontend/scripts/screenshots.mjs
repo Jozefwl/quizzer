@@ -73,7 +73,7 @@ try {
   const name = `demo${Date.now().toString(36)}`;
   await host.getByLabel('Username').fill(name);
   await host.getByLabel('E-mail').fill(`${name}@example.test`);
-  await host.getByLabel('Password').fill('a long demo password');
+  await host.getByLabel('Password', { exact: true }).fill('a long demo password');
   await shot(host, 'register');
   await host.getByRole('button', { name: 'Create account' }).click();
   await host.getByText('No quizzes yet.').waitFor();

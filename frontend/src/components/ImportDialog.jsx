@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n/I18n.jsx';
 import { api } from '../lib/api.js';
-import { EXAMPLE } from '../lib/quiz.js';
+import { exampleQuiz } from '../lib/quiz.js';
 import { Dialog } from './Dialog.jsx';
 import { ErrorText } from './ErrorText.jsx';
 import { Field } from './Field.jsx';
@@ -38,7 +38,7 @@ export function ImportDialog({ onClose, onCreated }) {
             {t('import_file')}
             <input type="file" accept=".json,application/json" onChange={async (e) => { if (e.target.files[0]) fill(await e.target.files[0].text()); }} />
           </label>
-          <button type="button" className="button quiet small" onClick={() => fill(JSON.stringify(EXAMPLE, null, 2))}>{t('import_example')}</button>
+          <button type="button" className="button quiet small" onClick={() => fill(JSON.stringify(exampleQuiz(t), null, 2))}>{t('import_example')}</button>
         </div>
         <ErrorText error={error} />
         <div className="dialog-actions">

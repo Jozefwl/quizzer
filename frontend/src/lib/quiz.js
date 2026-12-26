@@ -22,12 +22,13 @@ export const isHttpsUrl = (text) => URL.canParse(text) && new URL(text).protocol
 export const problemText = ({ question, code }, t) =>
   (question ? `${t('question_number', { number: question })}: ${t(`problem_${code}`)}` : t(`problem_${code}`));
 
-export const EXAMPLE = {
-  title: 'Kubernetes warm-up',
-  description: 'A quick poll before we start',
+/** The example quiz in the language of the person. */
+export const exampleQuiz = (t) => ({
+  title: t('example_title'),
+  description: t('example_description'),
   questions: [
-    { type: 'single', title: 'How much experience do you have?', options: ['None', 'A little', 'A year', 'More'], answerSeconds: 15, resultSeconds: 8 },
-    { type: 'yesno', title: 'Do you use Docker?' },
-    { type: 'multiple', title: 'What do you know?', options: ['Pod', 'Service', 'Ingress'] },
+    { type: 'single', title: t('example_q1'), options: t('example_q1_options').split('|'), answerSeconds: 15, resultSeconds: 8 },
+    { type: 'yesno', title: t('example_q2') },
+    { type: 'multiple', title: t('example_q3'), options: t('example_q3_options').split('|') },
   ],
-};
+});

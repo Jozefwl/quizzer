@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DevicePreview } from '../components/DevicePreview.jsx';
 import { ErrorText } from '../components/ErrorText.jsx';
 import { Field } from '../components/Field.jsx';
+import { PasswordField } from '../components/PasswordField.jsx';
 import { FloatingQuestions } from '../components/FloatingQuestions.jsx';
 import { Page } from '../components/Header.jsx';
 import { Landscape } from '../components/Landscape.jsx';
@@ -47,7 +48,7 @@ export function Login() {
         ) : (
           <Field key="login" label={t('field_login')} name="login" autoComplete="username" required />
         )}
-        <Field label={t('field_password')} hint={isNew ? t('hint_password') : undefined} name="password" type="password"
+        <PasswordField label={t('field_password')} hint={isNew ? t('hint_password') : undefined} name="password"
           autoComplete={isNew ? 'new-password' : 'current-password'} required minLength={isNew ? 10 : undefined} />
         <ErrorText error={error} />
         <button type="submit" className="button wide" disabled={busy}>{t(isNew ? 'do_register' : 'do_login')}</button>

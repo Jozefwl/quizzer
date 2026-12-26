@@ -81,9 +81,9 @@ test('results of a multiple choice explain the sum', async () => {
 
 test('ending the game asks first', async () => {
   const socket = await open(hostState('question'));
-  await userEvent.click(screen.getByRole('button', { name: 'End' }));
+  await userEvent.click(screen.getByRole('button', { name: 'End quiz' }));
   expect(socket.sent).toEqual([]);
-  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'End' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'End quiz' }));
   expect(socket.sent).toEqual([['host:end', undefined]]);
 });
 

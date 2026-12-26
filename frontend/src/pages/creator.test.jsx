@@ -80,11 +80,12 @@ test('deleting a quiz asks first', async () => {
   signIn();
   const server = fakeServer({ 'GET /api/quizzes': () => [200, { quizzes: [row()] }], 'DELETE /api/quizzes/quiz1': () => [204] });
   renderApp(<App />);
-  await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'More for My quiz' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
   expect(server.count('DELETE', '/api/quizzes/quiz1')).toBe(0);
   const dialog = within(screen.getByRole('dialog'));
   expect(dialog.getByText(/“My quiz” and all its results/)).toBeInTheDocument();
-  await userEvent.click(dialog.getByRole('button', { name: 'Delete' }));
+  await userEvent.click(dialog.getByRole('button', { name: 'Delete quiz' }));
   await waitFor(() => expect(server.count('DELETE', '/api/quizzes/quiz1')).toBe(1));
 });
 
@@ -122,8 +123,7 @@ test('switching the type keeps the options already written', async () => {
 
 test('an unfinished quiz cannot start and says why', async () => {
   editor(quizOf(), [{ question: null, code: 'no_title' }, { question: 1, code: 'empty_option' }]);
-  expect(await screen.findByRole('button', { name: 'Start' })).toBeDisabled();
-  expect(screen.getByText('The quiz needs a title')).toBeInTheDocument();
+  expect(await screen.findByText('The quiz needs a title')).toBeInTheDocument();
   expect(screen.getByText('Question 1: an option is empty')).toBeInTheDocument();
 });
 

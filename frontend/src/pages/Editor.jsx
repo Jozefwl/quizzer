@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { Dialog } from '../components/Dialog.jsx';
 import { ErrorText } from '../components/ErrorText.jsx';
 import { Field } from '../components/Field.jsx';
 import { Page } from '../components/Header.jsx';
+import { Icon } from '../components/Icon.jsx';
+import { Menu } from '../components/Menu.jsx';
 import { QuestionEditor } from '../components/QuestionEditor.jsx';
 import { ShareDialog } from '../components/ShareDialog.jsx';
 import { useI18n } from '../i18n/I18n.jsx';
@@ -16,6 +18,23 @@ import '../styles/creator.css';
 
 const STATUS_TEXT = { saving: 'saving', saved: 'saved', unsaved: 'unsaved', invalid: 'unsaved_invalid', conflict: 'unsaved' };
 
+/** Put the cursor where the problem can be fixed. The browser scrolls there by itself. */
+function goTo({ question, code }, questions) {
+  if (!question) {
+    document.querySelector(code === 'no_questions' ? '.add-question' : '.field.title input')?.focus();
+    return;
+  }
+  const section = document.getElementById(`question-${questions[question - 1]?.id}`);
+  const fields = [...(section?.querySelectorAll('.option input') ?? [])];
+  const target = {
+    bad_image: section?.querySelector('input[type=url]'),
+    bad_answer_seconds: section?.querySelectorAll('.times input')[0],
+    bad_result_seconds: section?.querySelectorAll('.times input')[1],
+    empty_option: fields.find((field) => !field.value.trim()),
+  }[code];
+  (target ?? section?.querySelector('textarea'))?.focus();
+}
+
 export function Editor() {
   const { t } = useI18n();
   const { uid } = useParams();
@@ -27,12 +46,18 @@ export function Editor() {
   const [sharing, setSharing] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  // True after somebody tried to start. Before that, nobody wants to see mistakes in a half-written question.
+  const [checked, setChecked] = useState(Boolean(useLocation().state?.check));
+  const [jump, setJump] = useState(checked);
+  const [removed, setRemoved] = useState(null); // { question, index } for the undo button
+  const latestProblems = useRef([]); // the same as `problems`, but known before the next render
   const revision = useRef(0);
   const autosave = useRef(null);
 
   function show(data) {
     revision.current = data.quiz.revision;
     setQuiz(data.quiz);
+    latestProblems.current = data.problems;
     setProblems(data.problems);
   }
 
@@ -49,6 +74,7 @@ export function Editor() {
           revision.current = data.quiz.revision;
           const waiting = readDraft(uid);
           if (waiting) keepDraft(uid, revision.current, waiting);
+          latestProblems.current = data.problems;
           if (!left) setProblems(data.problems);
         };
         try {
@@ -95,6 +121,12 @@ export function Editor() {
     };
   }, [uid]);
 
+  useEffect(() => {
+    if (!jump || !quiz) return;
+    if (problems.length) goTo(problems[0], quiz.questions);
+    setJump(false);
+  }, [jump, quiz, problems]);
+
   if (error?.status === 404) return <NotFound />;
   if (!quiz) return <Page className="creator"><p className="muted">{error ? <ErrorText error={error} /> : t('loading')}</p></Page>;
 
@@ -122,7 +154,20 @@ export function Editor() {
       setError(failure);
     }
   }
+  function removeQuestion(index) {
+    setRemoved({ question: quiz.questions[index], index });
+    setQuestions(quiz.questions.filter((_, i) => i !== index));
+  }
+  function undoRemove() {
+    setQuestions(quiz.questions.toSpliced(removed.index, 0, removed.question));
+    setRemoved(null);
+  }
   const start = () => afterSave(async () => {
+    if (latestProblems.current.length) {
+      setChecked(true);
+      setJump(true);
+      return;
+    }
     const { gameUid } = await api(`/api/quizzes/${uid}/games`, { method: 'POST' });
     navigate(`/host/${gameUid}`);
   });
@@ -156,10 +201,12 @@ export function Editor() {
         <Link to="/">{t('back_to_list')}</Link>
         <span className={`status ${status}`} role="status">{t(STATUS_TEXT[status])}</span>
         <div className="row">
-          <button type="button" className="button quiet small" onClick={exportJson}>{t('export_json')}</button>
-          {!quiz.isTemplate && <button type="button" className="button quiet small" onClick={saveTemplate}>{t('save_template')}</button>}
+          <Menu label={t('more')}>
+            {!quiz.isTemplate && <button type="button" onClick={saveTemplate}>{t('save_template')}</button>}
+            <button type="button" onClick={exportJson}>{t('export_json')}</button>
+          </Menu>
           <button type="button" className="button quiet small" onClick={() => setSharing(true)}>{t('share')}</button>
-          <button type="button" className="button small" onClick={start} disabled={problems.length > 0}>{t('start')}</button>
+          <button type="button" className="button small" onClick={start}>{t('start')}</button>
         </div>
       </div>
       <ErrorText error={error} />
@@ -170,19 +217,27 @@ export function Editor() {
 
       {quiz.questions.map((question, index) => (
         <QuestionEditor key={question.id} question={question} number={index + 1} isLast={index === quiz.questions.length - 1}
+          mistakes={checked ? problems.filter((p) => p.question === index + 1).map((p) => p.code) : []}
           onChange={(next) => setQuestions(quiz.questions.map((q) => (q.id === next.id ? next : q)))}
           onMove={(by) => move(index, by)}
-          onRemove={() => setQuestions(quiz.questions.filter((q) => q !== question))} />
+          onRemove={() => removeQuestion(index)} />
       ))}
       <button type="button" className="button quiet wide add-question" onClick={() => setQuestions([...quiz.questions, newQuestion()])}>{t('add_question')}</button>
 
       {problems.length > 0 && (
         <aside className="problems">
           <strong>{t('fix_first')}</strong>
-          <ul>{problems.map((problem, i) => <li key={i}>{problemText(problem, t)}</li>)}</ul>
+          <ul>{problems.map((problem, i) => <li key={i}><button type="button" className="link-button" onClick={() => goTo(problem, quiz.questions)}>{problemText(problem, t)}</button></li>)}</ul>
         </aside>
       )}
 
+      {removed && (
+        <div className="undo" role="status">
+          {t('question_deleted', { number: removed.index + 1 })}
+          <button type="button" className="link-button" onClick={undoRemove}>{t('undo')}</button>
+          <button type="button" className="icon-button" aria-label={t('close')} onClick={() => setRemoved(null)}><Icon name="close" /></button>
+        </div>
+      )}
       {sharing && <ShareDialog quiz={quiz} onClose={() => setSharing(false)} onChange={(changes) => setQuiz((now) => ({ ...now, ...changes }))} />}
       {newer && (
         <Dialog title={t('conflict_title')} dismissable={false}>

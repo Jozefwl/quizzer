@@ -61,6 +61,12 @@ h2 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -.015em; }
 ::placeholder { color: var(--muted); opacity: 1; }
 .field.code textarea { font: .85rem/1.5 ui-monospace, Consolas, monospace; max-height: 44vh; }
 
+/* Room on the right for the button that shows the password. */
+.password { position: relative; }
+.password input { padding-right: 84px; }
+.password input::-ms-reveal { display: none; }
+.password-toggle { position: absolute; right: 5px; top: calc(.875rem * 1.55 + 11px); height: 36px; padding: 0 12px; border: 0; border-radius: 7px; background: var(--soft); font-size: .875rem; font-weight: 600; }
+
 .error { padding: 12px 14px; border: 1px solid var(--danger); border-radius: var(--radius); color: var(--danger); font-weight: 500; }
 .error ul { margin-top: 4px; padding-left: 18px; list-style: disc; }
 .notice { padding: 12px 14px; border: 1px solid var(--accent); border-radius: var(--radius); }
