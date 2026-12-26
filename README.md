@@ -1,9 +1,35 @@
 # Quizzer
 
+[![Build and Deploy](https://img.shields.io/github/actions/workflow/status/Jozefwl/quizzer/build-deploy.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/Jozefwl/quizzer/actions/workflows/build-deploy.yml)
+[![react](https://img.shields.io/badge/react-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![vite](https://img.shields.io/badge/vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
+[![node.js](https://img.shields.io/badge/node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![express](https://img.shields.io/badge/express-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
+[![socket.io](https://img.shields.io/badge/socket.io-010101?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
+[![mongodb](https://img.shields.io/badge/mongodb-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![docker](https://img.shields.io/badge/docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+[![kubernetes](https://img.shields.io/badge/kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)](https://kubernetes.io/)
+[![argo cd](https://img.shields.io/badge/argo%20cd-EF7B4D?style=for-the-badge&logo=argo&logoColor=white)](https://argo-cd.readthedocs.io/)
+
 Live polls. A question is on the big screen, people scan a QR code and vote on their phones.
 It is a poll, so there are no correct answers and no points.
 
 Running at [quizzer.waldhauser.sk](https://quizzer.waldhauser.sk). How it works inside: [DESIGN.md](DESIGN.md).
+
+## Get it
+
+The repository and the images are public, no account is needed.
+
+```sh
+git clone https://github.com/Jozefwl/quizzer.git
+
+docker pull harbor.waldoserver.top/quizzer/frontend:0.1.0   # listens on port 3000
+docker pull harbor.waldoserver.top/quizzer/backend:0.1.0    # listens on port 5000
+```
+
+The newest version of each image is in [k8s/deployment_fe.yaml](k8s/deployment_fe.yaml) and [k8s/deployment_be.yaml](k8s/deployment_be.yaml).
+Both images must be behind one domain: `/api`, `/socket.io` and `/s/` go to the backend, everything else to the frontend,
+as in [k8s/ingress.yaml](k8s/ingress.yaml). The backend also needs the [settings](#settings-of-the-backend) below.
 
 ## Run it on your computer
 
