@@ -60,7 +60,7 @@ test('the example from the design imports with default times', () => {
   assert.equal(quiz.questions[0].answerSeconds, 30);
   assert.deepEqual(quiz.questions[0].options.map((o) => o.text), ['Žiadne', 'Trochu', 'Rok', 'Viac rokov']);
   assert.deepEqual(quiz.questions[1].options, [{ id: 'yes', text: '' }, { id: 'no', text: '' }]);
-  assert.equal(quiz.questions[2].answerSeconds, 20);
+  assert.equal(quiz.questions[2].answerSeconds, 15);
   assert.equal(quiz.questions[2].resultSeconds, 8);
   assert.equal(new Set(quiz.questions.map((q) => q.id)).size, 3);
 });

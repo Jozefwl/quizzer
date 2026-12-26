@@ -36,7 +36,7 @@ export const importSchema = z.object({
     title: z.string().max(300),
     imageUrl: z.string().max(2000).default(''),
     options: z.array(z.string().max(200)).max(20).default([]),
-    answerSeconds: z.number().default(20),
+    answerSeconds: z.number().default(15),
     resultSeconds: z.number().default(8),
   })).max(100),
 });

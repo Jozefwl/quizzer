@@ -12,6 +12,6 @@ export const questionSchema = new mongoose.Schema({
   title: { type: String, default: '' },
   imageUrl: { type: String, default: '' },
   options: [optionSchema],
-  answerSeconds: { type: Number, default: 20 },
+  answerSeconds: { type: Number, default: 15 },
   resultSeconds: { type: Number, default: 8 },
 }, { _id: false });
