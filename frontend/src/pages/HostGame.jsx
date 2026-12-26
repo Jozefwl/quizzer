@@ -7,6 +7,7 @@ import { Header } from '../components/Header.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { Overview } from '../components/Overview.jsx';
 import { QrCode } from '../components/QrCode.jsx';
+import { QuestionImage } from '../components/QuestionImage.jsx';
 import { ResultBars, letterOf } from '../components/ResultBars.jsx';
 import { useI18n } from '../i18n/I18n.jsx';
 import { useCountdown } from '../lib/countdown.js';
@@ -114,8 +115,8 @@ export function HostGame() {
       </header>
       <main key={`${phase}${index}`}>
         <h1 className={question.title.length > 90 ? 'long' : ''}>{question.title}</h1>
-        <div className={question.imageUrl ? 'with-image' : ''}>
-          {question.imageUrl && <img className="question-image" src={question.imageUrl} alt="" referrerPolicy="no-referrer" />}
+        <div className="with-image">
+          <QuestionImage url={question.imageUrl} />
           {phase === 'question' ? (
             <ul className="choices">
               {question.options.map((option, i) => <li key={option.id}><b>{letterOf(i)}</b><span>{optionText(option, t)}</span></li>)}

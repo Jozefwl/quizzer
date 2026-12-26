@@ -3,6 +3,7 @@ import { useParams } from 'react-router';
 import { ErrorText } from '../components/ErrorText.jsx';
 import { Field } from '../components/Field.jsx';
 import { LanguageSwitch } from '../components/LanguageSwitch.jsx';
+import { QuestionImage } from '../components/QuestionImage.jsx';
 import { ResultBars, letterOf } from '../components/ResultBars.jsx';
 import { useI18n } from '../i18n/I18n.jsx';
 import { useCountdown } from '../lib/countdown.js';
@@ -149,7 +150,7 @@ function Vote({ state, emit }) {
     <>
       <p className="play-top"><span>{t('host_question_of', { index: state.index + 1, total: state.total })}</span><span role="timer" aria-label={t('seconds_left', { seconds })}>{seconds}</span></p>
       <h1 className="play-question">{question.title}</h1>
-      {question.imageUrl && <img className="question-image" src={question.imageUrl} alt="" referrerPolicy="no-referrer" />}
+      <QuestionImage url={question.imageUrl} />
       <p className="play-small">{t(multiple ? 'play_choose_more' : 'play_choose_one')}</p>
       <div className="play-options">
         {question.options.map((option, i) => (

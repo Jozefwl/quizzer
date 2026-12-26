@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18n.jsx';
 import { createAutoscroll } from '../lib/autoscroll.js';
 import { Icon } from './Icon.jsx';
+import { QuestionImage } from './QuestionImage.jsx';
 import { ResultBars } from './ResultBars.jsx';
 
 /** All questions with results and names under each other. */
@@ -30,7 +31,7 @@ export function Overview({ items }) {
         <section className="overview-item" key={question.id}>
           <p className="muted">{t('host_question_of', { index: i + 1, total: items.length })} · {t('overview_answered', { count: answered })}</p>
           <h2>{question.title}</h2>
-          {question.imageUrl && <img className="question-image" src={question.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" />}
+          <QuestionImage url={question.imageUrl} />
           <ResultBars question={question} options={options} />
         </section>
       ))}

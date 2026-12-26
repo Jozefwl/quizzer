@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../App.jsx';
 import * as session from '../lib/session.js';
@@ -47,6 +47,16 @@ test('during a question there are options, time and progress, but no percentages
   expect(document.body).not.toHaveTextContent('%');
   expect(document.body).not.toHaveTextContent('Jana');
   expect(screen.getByRole('img', { name: 'QR code for joining the game' })).toBeInTheDocument();
+});
+
+test('a picture that does not load disappears', async () => {
+  const state = hostState('question');
+  await open({ ...state, question: { ...state.question, imageUrl: 'https://example.test/gone.png' } });
+  const picture = document.querySelector('main img');
+  expect(picture).toHaveAttribute('src', 'https://example.test/gone.png');
+  fireEvent.error(picture);
+  expect(document.querySelector('main img')).toBeNull();
+  expect(screen.getByText('Tabs')).toBeInTheDocument();
 });
 
 test('closing the vote says which phase the creator saw', async () => {

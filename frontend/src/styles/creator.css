@@ -2,6 +2,7 @@
 .title-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
 .empty { padding: 72px 24px; text-align: center; border: 1px dashed var(--line-strong); border-radius: 16px; display: grid; gap: 8px; }
 
+.quiz-list:empty { display: none; }
 .quiz-list { border-top: 1px solid var(--line); }
 .quiz-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .quiz-name { display: grid; flex: 1 1 260px; min-width: 0; text-decoration: none; }
