@@ -1,0 +1,15 @@
+# The namespace blocks outgoing traffic. The backend may reach MongoDB, and nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: quizzer-backend-mongodb
+  namespace: apps
+spec:
+  podSelector:
+    matchLabels:
+      app: quizzer-backend
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        - protocol: TCP
+          port: 27017

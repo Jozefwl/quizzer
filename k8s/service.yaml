@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: quizzer-frontend
+  namespace: apps
+  labels:
+    app: quizzer-frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: quizzer-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3000
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: quizzer-backend
+  namespace: apps
+  labels:
+    app: quizzer-backend
+spec:
+  type: ClusterIP
+  selector:
+    app: quizzer-backend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 5000
+      protocol: TCP

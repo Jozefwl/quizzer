@@ -1,0 +1,50 @@
+# DNS for quizzer.waldhauser.sk must point at the cluster before the first sync, Let's Encrypt checks it.
+# Traefik passes WebSockets through without any setting.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: quizzer
+  namespace: apps
+  labels:
+    app: quizzer
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - quizzer.waldhauser.sk
+      secretName: quizzer-waldhauser-sk-tls
+  rules:
+    - host: quizzer.waldhauser.sk
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: quizzer-backend
+                port:
+                  number: 80
+          - path: /socket.io
+            pathType: Prefix
+            backend:
+              service:
+                name: quizzer-backend
+                port:
+                  number: 80
+          # Share links with a preview for social networks. The slash at the end keeps /shared on the frontend.
+          - path: /s/
+            pathType: Prefix
+            backend:
+              service:
+                name: quizzer-backend
+                port:
+                  number: 80
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: quizzer-frontend
+                port:
+                  number: 80

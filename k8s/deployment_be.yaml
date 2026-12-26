@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quizzer-backend
+  namespace: apps
+  labels:
+    app: quizzer-backend
+    version: 0.1.0
+spec:
+  # Exactly one. The timers of running games live in this process, two of them would fight over a game.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: quizzer-backend
+  template:
+    metadata:
+      labels:
+        app: quizzer-backend
+        version: 0.1.0
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        power: low
+      imagePullSecrets:
+        - name: harbor-credentials
+      containers:
+        - name: quizzer-backend
+          image: harbor.waldoserver.top/quizzer/backend:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+              protocol: TCP
+          env:
+            - name: PORT
+              value: "5000"
+            - name: PUBLIC_URL
+              value: https://quizzer.waldhauser.sk
+            # Set to "false" to stop new accounts.
+            - name: REGISTRATION_OPEN
+              value: "true"
+            # The secret is created by hand and never lives in git, see README.
+            - name: MONGODB_URI
+              valueFrom:
+                secretKeyRef:
+                  name: quizzer-secrets
+                  key: MONGODB_URI
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: quizzer-secrets
+                  key: JWT_SECRET
+          resources:
+            requests:
+              cpu: 128m
+              memory: 128Mi
+            # Checking one password takes about 32 MB for a moment.
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 5000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+      terminationGracePeriodSeconds: 30

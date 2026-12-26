@@ -1,0 +1,108 @@
+name: Build and Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      frontend_version:
+        description: "Frontend version (frontend/package.json + k8s image tag)"
+        required: true
+      backend_version:
+        description: "Backend version (backend/package.json + k8s image tag)"
+        required: true
+
+env:
+  REGISTRY: harbor.waldoserver.top
+  FE_IMAGE: harbor.waldoserver.top/quizzer/frontend
+  BE_IMAGE: harbor.waldoserver.top/quizzer/backend
+  # Shell steps read the inputs from here. Pasting them straight into a script would allow running any command.
+  FE_VERSION: ${{ inputs.frontend_version }}
+  BE_VERSION: ${{ inputs.backend_version }}
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  test-backend:
+    runs-on: [self-hosted, k8s]
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      # Starts a real MongoDB, downloaded once into the runner's cache.
+      - run: npm test
+
+  test-frontend:
+    runs-on: [self-hosted, k8s]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+
+  release:
+    needs: [test-backend, test-frontend]
+    runs-on: [self-hosted, k8s]
+    permissions:
+      contents: write
+    steps:
+      - name: Check versions
+        run: |
+          for version in "$FE_VERSION" "$BE_VERSION"; do
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a version like 1.2.3: $version"; exit 1; }
+          done
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Update versions
+        run: |
+          npm version "$FE_VERSION" --no-git-tag-version --allow-same-version --prefix frontend
+          npm version "$BE_VERSION" --no-git-tag-version --allow-same-version --prefix backend
+
+          yq -i '.metadata.labels.version = strenv(FE_VERSION)
+            | .spec.template.metadata.labels.version = strenv(FE_VERSION)
+            | .spec.template.spec.containers[0].image = strenv(FE_IMAGE) + ":" + strenv(FE_VERSION)' k8s/deployment_fe.yaml
+          yq -i '.metadata.labels.version = strenv(BE_VERSION)
+            | .spec.template.metadata.labels.version = strenv(BE_VERSION)
+            | .spec.template.spec.containers[0].image = strenv(BE_IMAGE) + ":" + strenv(BE_VERSION)' k8s/deployment_be.yaml
+
+      - name: Log in to Harbor
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.HARBOR_USERNAME }}
+          password: ${{ secrets.HARBOR_PASSWORD }}
+
+      - name: Build and push frontend
+        run: |
+          docker build --platform linux/amd64 -t "$FE_IMAGE:$FE_VERSION" frontend/
+          docker push "$FE_IMAGE:$FE_VERSION"
+
+      - name: Build and push backend
+        run: |
+          docker build --platform linux/amd64 -t "$BE_IMAGE:$BE_VERSION" backend/
+          docker push "$BE_IMAGE:$BE_VERSION"
+
+      - name: Commit and push for ArgoCD
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add frontend/package.json frontend/package-lock.json backend/package.json backend/package-lock.json k8s/deployment_fe.yaml k8s/deployment_be.yaml
+          git diff --cached --quiet && { echo "Versions did not change"; exit 0; }
+          git commit -m "GH Actions - Release FE $FE_VERSION, Release BE $BE_VERSION"
+          git push
