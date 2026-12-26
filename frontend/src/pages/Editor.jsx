@@ -9,6 +9,7 @@ import { ShareDialog } from '../components/ShareDialog.jsx';
 import { useI18n } from '../i18n/I18n.jsx';
 import { api } from '../lib/api.js';
 import { createAutosave } from '../lib/autosave.js';
+import { contentOf, dropDraft, keepDraft, lastSave, readDraft, sameContent, setLeaving } from '../lib/drafts.js';
 import { newQuestion, problemText } from '../lib/quiz.js';
 import { NotFound } from './NotFound.jsx';
 import '../styles/creator.css';
@@ -37,31 +38,60 @@ export function Editor() {
 
   useEffect(() => {
     let left = false;
-    api(`/api/quizzes/${uid}`).then((data) => { if (!left) show(data); }, setError);
-
     const saver = createAutosave({
-      onStatus: (next) => { if (!left) setStatus(next); },
-      async save({ title, description, questions }) {
-        try {
-          const data = await api(`/api/quizzes/${uid}`, { method: 'PUT', body: { revision: revision.current, title, description, questions } });
+      onStatus(next) {
+        if (next === 'saved') dropDraft(uid);
+        if (!left) setStatus(next);
+      },
+      async save(content) {
+        const accept = (data) => {
           // Only these two are taken from the answer. The text on screen may already be newer.
           revision.current = data.quiz.revision;
+          const waiting = readDraft(uid);
+          if (waiting) keepDraft(uid, revision.current, waiting);
           if (!left) setProblems(data.problems);
+        };
+        try {
+          accept(await api(`/api/quizzes/${uid}`, { method: 'PUT', body: { revision: revision.current, ...contentOf(content) } }));
         } catch (failure) {
-          if (failure.status === 409 && !left) setNewer(failure.details);
+          if (failure.status !== 409) throw failure;
+          // The earlier try got through and only its reply was lost.
+          if (sameContent(failure.details.quiz, content)) return accept(failure.details);
+          if (!left) setNewer(failure.details);
           throw failure;
         }
       },
     });
     autosave.current = saver;
 
+    /** Open the quiz, and go on with a change that did not reach the server last time. */
+    function open(data) {
+      if (left) return;
+      show(data);
+      const draft = readDraft(uid);
+      if (!draft) return;
+      if (sameContent(draft, data.quiz)) {
+        dropDraft(uid);
+        return;
+      }
+      const mine = { ...data.quiz, ...contentOf(draft) };
+      setQuiz(mine);
+      if (draft.revision === data.quiz.revision) {
+        saver.change(mine);
+      } else {
+        setStatus('conflict');
+        setNewer(data);
+      }
+    }
+    lastSave().then(() => api(`/api/quizzes/${uid}`)).then(open, setError);
+
     const warn = (event) => { if (saver.isPending()) event.preventDefault(); };
     window.addEventListener('beforeunload', warn);
     return () => {
       left = true;
       window.removeEventListener('beforeunload', warn);
-      // Leaving the page inside the app: send the last changes at once.
-      saver.flush().finally(saver.stop);
+      // Leaving the page inside the app: send the last changes at once. If that fails, the draft stays.
+      setLeaving(saver.flush().finally(saver.stop));
     };
   }, [uid]);
 
@@ -71,6 +101,7 @@ export function Editor() {
   function change(changes) {
     const next = { ...quiz, ...changes };
     setQuiz(next);
+    keepDraft(uid, revision.current, next);
     autosave.current.change(next);
   }
   const setQuestions = (questions) => change({ questions });

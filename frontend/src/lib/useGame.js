@@ -13,7 +13,11 @@ export function useGame(getAuth) {
     if (!getAuth) return undefined;
     setState(null);
     setClosed(null);
-    connection.current = connectGame({ getAuth, onState: setState, onProgress: setProgress, onStatus: setOnline, onClosed: setClosed });
+    const onState = (next) => {
+      setState(next);
+      setProgress(null); // the new state already has newer numbers
+    };
+    connection.current = connectGame({ getAuth, onState, onProgress: setProgress, onStatus: setOnline, onClosed: setClosed });
     return () => connection.current.close();
   }, [getAuth]);
 

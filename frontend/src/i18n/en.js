@@ -73,6 +73,7 @@ export default {
   saving: 'Saving…',
   saved: 'Saved',
   unsaved: 'Not saved. Trying again.',
+  unsaved_draft: 'Not saved yet. Open it to finish saving.',
   unsaved_invalid: 'Not saved. Some text is too long.',
   conflict_title: 'This quiz changed somewhere else.',
   conflict_text: 'There is a newer version, probably from another window. Which one do you want to keep?',
@@ -171,7 +172,7 @@ export default {
   play_done: 'Thank you, {name}.',
   play_done_text: 'The poll is over. The summary is on the screen.',
   play_closed: 'This poll is over.',
-  play_closed_text: 'It opens again when somebody starts a new one.',
+  play_closed_text: 'A new poll has a new code. Scan it from the screen.',
 
   // Terms
   terms_title: 'Terms of service',
@@ -206,6 +207,7 @@ export default {
   err_invalid_quiz: 'The quiz has mistakes:',
   err_quiz_not_ready: 'The quiz is not finished yet.',
   err_game_over: 'This poll is over.',
+  err_game_full: 'This poll is full.',
   err_invalid_name: 'Please type your name.',
   err_game_running: 'A game is running. End it first.',
   err_wrong_password: 'Wrong password.',

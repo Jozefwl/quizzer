@@ -7,6 +7,7 @@ import { Page } from '../components/Header.jsx';
 import { ImportDialog } from '../components/ImportDialog.jsx';
 import { useI18n } from '../i18n/I18n.jsx';
 import { api } from '../lib/api.js';
+import { lastSave, readDraft } from '../lib/drafts.js';
 import * as session from '../lib/session.js';
 import '../styles/creator.css';
 
@@ -18,7 +19,7 @@ export function Dashboard() {
   const [error, setError] = useState(null);
   const [dialog, setDialog] = useState(null); // 'import' | { remove: quiz }
 
-  const load = () => api('/api/quizzes').then((data) => setQuizzes(data.quizzes), setError);
+  const load = () => lastSave().then(() => api('/api/quizzes')).then((data) => setQuizzes(data.quizzes), setError);
   useEffect(() => { load(); }, []);
 
   /** Run a request, show its error, return its data. */
@@ -94,6 +95,7 @@ function QuizRow({ quiz, actions }) {
           {t('question_count', { count: quiz.questionCount })} · {new Date(quiz.updatedAt).toLocaleDateString(lang)}
           {quiz.share && <> · {t('share_on')}</>}
         </span>
+        {readDraft(quiz.uid) && <span className="unsaved">{t('unsaved_draft')}</span>}
       </Link>
       <div className="row">
         {quiz.isTemplate

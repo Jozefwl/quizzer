@@ -128,3 +128,11 @@ test('the history leads to old results with names', async () => {
   expect(await screen.findByRole('heading', { name: 'Docker?' })).toBeInTheDocument();
   expect(screen.getByText('Jana')).toBeInTheDocument();
 });
+
+test('after a reconnect the fresh state wins over old progress', async () => {
+  const socket = await open(hostState('question'));
+  await socket.receive('game:progress', { index: 0, connected: 20, answered: 5, players: [] });
+  await socket.receive('disconnect', 'transport close');
+  await socket.open(hostState('question', { connected: 20, answered: 18 }));
+  expect(screen.getByText('18 of 20 answered')).toBeInTheDocument();
+});

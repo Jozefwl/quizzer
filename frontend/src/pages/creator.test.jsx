@@ -196,3 +196,55 @@ test('an expired link explains itself', async () => {
   renderApp(<App />, { route: '/shared/gone' });
   expect(await screen.findByText('This link has expired.')).toBeInTheDocument();
 });
+
+test('leaving with a broken network keeps the text for the next visit', async () => {
+  let online = false;
+  const saved = (body) => [200, { quiz: quizOf({ ...body, revision: 2 }), problems: [] }];
+  const server = editor(quizOf(), [], {
+    'GET /api/quizzes': () => [200, { quizzes: [row()] }],
+    'PUT /api/quizzes/quiz1': ({ body }) => { if (!online) throw new TypeError('offline'); return saved(body); },
+  });
+  await userEvent.type(await screen.findByLabelText('Quiz title'), ' two');
+  await userEvent.click(screen.getByRole('link', { name: 'All quizzes' }));
+  expect(await screen.findByText(/Not saved yet/)).toBeInTheDocument();
+  online = true;
+  await userEvent.click(screen.getByRole('link', { name: /My quiz/ }));
+  expect(await screen.findByLabelText('Quiz title')).toHaveValue('My quiz two');
+  await waitFor(() => expect(server.calls.at(-1).body).toMatchObject({ revision: 1, title: 'My quiz two' }), { timeout: 3000 });
+  await screen.findByText('Saved');
+  expect(localStorage.getItem('quizzer-draft-quiz1')).toBeNull();
+});
+
+test('a kept text asks when the quiz has changed in the meantime', async () => {
+  localStorage.setItem('quizzer-draft-quiz1', JSON.stringify({ revision: 1, title: 'Mine', description: '', questions: [question()] }));
+  editor(quizOf({ title: 'Newer', revision: 5 }));
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(screen.getByLabelText('Quiz title')).toHaveValue('Mine');
+  await userEvent.click(dialog.getByRole('button', { name: 'Load the newer one' }));
+  expect(screen.getByLabelText('Quiz title')).toHaveValue('Newer');
+  expect(localStorage.getItem('quizzer-draft-quiz1')).toBeNull();
+});
+
+test('a save whose reply got lost is not a conflict', async () => {
+  localStorage.setItem('quizzer-draft-quiz1', JSON.stringify({ revision: 1, title: 'Mine', description: '', questions: [question()] }));
+  editor(quizOf({ title: 'Mine', revision: 2 }));
+  expect(await screen.findByLabelText('Quiz title')).toHaveValue('Mine');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(localStorage.getItem('quizzer-draft-quiz1')).toBeNull();
+});
+
+test('the list waits for the last save, so it shows the new title', async () => {
+  let title = 'My quiz';
+  editor(quizOf(), [], {
+    'GET /api/quizzes': () => [200, { quizzes: [row({ title })] }],
+    'PUT /api/quizzes/quiz1': async ({ body }) => {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      title = body.title;
+      return [200, { quiz: quizOf({ ...body, revision: 2 }), problems: [] }];
+    },
+  });
+  await userEvent.type(await screen.findByLabelText('Quiz title'), ' two');
+  await userEvent.click(screen.getByRole('link', { name: 'All quizzes' }));
+  expect(await screen.findByText('My quiz two')).toBeInTheDocument();
+  expect(screen.queryByText(/Not saved yet/)).not.toBeInTheDocument();
+});

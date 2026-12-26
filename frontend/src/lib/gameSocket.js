@@ -17,7 +17,8 @@ const orderOf = ({ phase, index }) => (phase === 'finished' ? Infinity : index *
 export function connectGame({ getAuth, onState, onProgress = () => {}, onStatus = () => {}, onClosed }) {
   let closed = false;
   let newest = -Infinity;
-  const socket = io({ auth: provideAuth, transports: ['websocket', 'polling'], reconnectionDelayMax: 4000 });
+  // Some networks block WebSockets. Then socket.io falls back to ordinary requests.
+  const socket = io({ auth: provideAuth, transports: ['websocket', 'polling'], tryAllTransports: true, reconnectionDelayMax: 4000 });
 
   async function provideAuth(done) {
     while (!closed) {

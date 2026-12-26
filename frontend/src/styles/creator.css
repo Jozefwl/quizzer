@@ -9,6 +9,7 @@
 .quiz-name strong { font-size: 1.15rem; font-weight: 600; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .quiz-name:hover strong { color: var(--accent); }
 .quiz-name .muted { font-size: .9rem; }
+.quiz-name .unsaved { color: var(--danger); font-size: .9rem; font-weight: 600; }
 .live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .25; } }
 

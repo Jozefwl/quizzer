@@ -106,3 +106,8 @@ test('autoscroll stops by itself at the bottom', () => {
   vi.advanceTimersByTime(1000);
   expect(onStop).toHaveBeenCalledTimes(1);
 });
+
+test('a network that blocks WebSockets gets ordinary requests instead', () => {
+  const { socket } = start();
+  expect(socket.options).toMatchObject({ transports: ['websocket', 'polling'], tryAllTransports: true });
+});
