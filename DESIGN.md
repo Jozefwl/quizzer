@@ -50,7 +50,7 @@ the click does nothing instead of skipping the next question too.
 
 A token is a ticket with a signature. The server writes "this is user 42, valid until 14:30" and signs it with
 `JWT_SECRET`. Anybody can read the ticket, but nobody can change it without breaking the signature.
-So the server does not have to look into the database on every request.
+So the server knows who is asking without keeping a list of signed-in people.
 
 | Token | Who | Lives | Where it is |
 |---|---|---|---|
@@ -76,6 +76,7 @@ lobby ──start──▶ question ──time──▶ result ──time──�
 
 - Questions are copied into the game at the start. Editing the quiz later does not change a running game.
 - `quizRunning` becomes `false` at the end. After that nobody can join and no vote is accepted.
+- Pressing Start again in the lobby brings the newest text of the quiz into the waiting game. After the first question it stays fixed.
 - Percent = votes for the option / people who answered this question. With multiple choice the sum can pass 100 %.
 - Names are visible only to the creator: in the lobby, and at the answers in the final overview.
 - The backend runs as one copy. The timers of games are in its memory, two copies would fight over them.
@@ -83,7 +84,8 @@ lobby ──start──▶ question ──time──▶ result ──time──�
 
 ## Autosave
 
-The editor saves a second after the last change. Every version of a quiz has a number. When the same quiz is open
+The editor saves a second after the last change. Until the server confirms it, a copy stays in the browser, so a lost network,
+a closed tab or an expired sign-in does not lose the text. Every version of a quiz has a number. When the same quiz is open
 in two windows, the second save has an old number, the server refuses it, and the person chooses which version stays.
 
 ## Look

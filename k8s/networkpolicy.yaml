@@ -1,4 +1,4 @@
-# The namespace blocks outgoing traffic. The backend may reach MongoDB, and nothing else.
+# The namespace blocks outgoing traffic. The backend may reach MongoDB, DNS to find it, and nothing else.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -13,3 +13,8 @@ spec:
     - ports:
         - protocol: TCP
           port: 27017
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

@@ -50,12 +50,13 @@ cd frontend && npm ci && npm run dev     # http://localhost:5173, open this one
 
 | Variable | Meaning |
 |---|---|
-| `MONGODB_URI` | connection string, required |
+| `MONGODB_URI` | connection string with the name of the database, for example `.../quizzer?...`, required |
 | `JWT_SECRET` | signs tokens, at least 32 characters, required |
 | `PUBLIC_URL` | address used in share links, default `https://quizzer.waldhauser.sk` |
 | `REGISTRATION_OPEN` | `false` stops new accounts |
 | `PORT` | default 5000 |
-| `TRUST_PROXY` | number of proxies in front, default 1 |
+| `TRUST_PROXY` | number of proxies in front, default 1. Limits on logins count by the address of the visitor, so it must be right |
+| `SECURE_COOKIES` | `false` only for development without https |
 
 ## Deployment
 
@@ -72,7 +73,7 @@ cd frontend && npm ci && npm run dev     # http://localhost:5173, open this one
 4. Run the workflow *Build and Deploy* with both versions. It tests, builds and pushes the images and commits the new versions.
 5. Once: `kubectl apply -f k8s/argocd-application.yaml`. From then on ArgoCD follows the `main` branch.
 
-The network policy lets the backend out only to port 27017. A MongoDB on another port needs a change in `k8s/networkpolicy.yaml`.
+The network policy lets the backend out only to port 27017 and to DNS. A MongoDB on another port needs a change in `k8s/networkpolicy.yaml`.
 
 ---
 
