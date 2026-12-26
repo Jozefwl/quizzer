@@ -150,3 +150,17 @@ test('strange messages do not hurt the server', async () => {
   assert.deepEqual(await screen.send('host:skip', null), { ok: true });
   assert.equal((await app.request('GET', '/healthz')).status, 200);
 });
+
+test('after many quick taps the last one wins', async () => {
+  const [screen, jana] = [await host(), await player('Jana')];
+  await screen.send('host:start');
+  await until(() => jana.state().phase === 'question');
+  const { question } = jana.state();
+  const vote = (i) => jana.send('answer:submit', { questionId: question.id, optionIds: [question.options[i].id] });
+  for (let round = 0; round < 15; round++) {
+    const last = round % 3;
+    await Promise.all([vote((last + 1) % 3), vote((last + 2) % 3), vote((last + 1) % 3), vote(last)]);
+    const { yourAnswer } = await app.engine.snapshot(game.uid, { role: 'player', playerId: jwt.decode(jana.playerToken).sub });
+    assert.deepEqual([...yourAnswer], [question.options[last].id], `round ${round}`);
+  }
+});

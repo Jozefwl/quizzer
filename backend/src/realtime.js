@@ -99,11 +99,18 @@ export function attachRealtime(httpServer, { tokens, engine, clock }) {
     socket.on('host:end', hostOnly(() => engine.end(gameUid)));
 
     if (!isHost) {
-      socket.on('answer:submit', reply(async ({ questionId, optionIds }) => {
-        const result = await submitAnswer({ gameId, playerId, questionId, optionIds, now: clock.now() });
+      // Votes of one phone are stored one after another, so the last tap always wins.
+      let queue = Promise.resolve();
+      const submit = reply(async ({ questionId, optionIds, now }) => {
+        const result = await submitAnswer({ gameId, playerId, questionId, optionIds, now });
         if (result.status === 'accepted') await sendProgress(gameUid);
         return result;
-      }, { status: 'error' }));
+      }, { status: 'error' });
+      socket.on('answer:submit', (payload, ack) => {
+        // The time counts from the arrival, waiting in the queue does not make a vote late.
+        const data = payload && typeof payload === 'object' ? { ...payload, now: clock.now() } : payload;
+        queue = queue.then(() => submit(data, ack));
+      });
       socket.on('disconnect', () => {
         engine.playerOffline(gameUid, playerId);
         sendProgress(gameUid).catch(console.error);
