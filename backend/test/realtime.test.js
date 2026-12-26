@@ -86,8 +86,10 @@ test('a phone that lost its connection is the same person again', async () => {
   await until(() => jana.state().phase === 'question');
   const { question } = jana.state();
   await jana.send('answer:submit', { questionId: question.id, optionIds: [question.options[2].id] });
+  await until(() => screen.seen.progress.at(-1)?.answered === 1);
+  const before = screen.seen.progress.length;
   jana.socket.close();
-  await until(() => screen.seen.progress.at(-1)?.connected === 0);
+  await until(() => screen.seen.progress.length > before);
   const again = connect({ role: 'player', token: jana.playerToken });
   await until(() => again.state());
   assert.deepEqual(again.state().yourAnswer, [question.options[2].id]);
@@ -163,4 +165,18 @@ test('after many quick taps the last one wins', async () => {
     const { yourAnswer } = await app.engine.snapshot(game.uid, { role: 'player', playerId: jwt.decode(jana.playerToken).sub });
     assert.deepEqual([...yourAnswer], [question.options[last].id], `round ${round}`);
   }
+});
+
+test('a person who voted and locked the phone still counts', async () => {
+  const [screen, jana, peter] = [await host(), await player('Jana'), await player('Peter')];
+  await screen.send('host:start');
+  await until(() => jana.state().phase === 'question' && peter.state().phase === 'question');
+  const { question } = jana.state();
+  for (const phone of [jana, peter]) await phone.send('answer:submit', { questionId: question.id, optionIds: [question.options[0].id] });
+  jana.socket.close();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  const progress = await app.engine.progress(game.uid);
+  assert.deepEqual([progress.answered, progress.connected], [2, 2]);
+  const seen = await app.engine.snapshot(game.uid, { role: 'host' });
+  assert.deepEqual([seen.answered, seen.connected], [2, 2]);
 });

@@ -163,3 +163,20 @@ test('a timer that fires a moment too early never starts a waiting game', async 
   const closed = await state();
   assert.deepEqual([closed.phase, closed.index], ['finished', -1]);
 });
+
+test('a correction made in the lobby is on the screen after another Start', async () => {
+  quiz.questions[0].title = 'Without the typo';
+  quiz.title = 'New title';
+  const again = await app.engine.create(quiz);
+  assert.equal(again.uid, game.uid, 'people who already joined stay');
+  await app.engine.start(game.uid);
+  const seen = await state();
+  assert.equal(seen.title, 'New title');
+  assert.equal(seen.question.title, 'Without the typo');
+});
+
+test('a started game can be reopened even when its quiz is no longer ready', async () => {
+  await app.engine.start(game.uid);
+  quiz.questions[0].title = '';
+  assert.equal((await app.engine.create(quiz)).uid, game.uid);
+});

@@ -3,6 +3,7 @@ import { Game } from '../models/Game.js';
 import { Player } from '../models/Player.js';
 
 const MAX_NAME = 30;
+const MAX_PLAYERS = 500;
 
 /** One line, no invisible characters, at most 30 visible ones. HTML stays plain text. */
 export function cleanName(input) {
@@ -24,11 +25,17 @@ export async function joinGame(code, input) {
   const name = cleanName(input);
   if (!name) throw new HttpError(400, 'invalid_name');
 
+  const others = await Player.find({ gameId: game._id }).select('nameKey').lean();
+  if (others.length >= MAX_PLAYERS) throw new HttpError(409, 'game_full');
+  const taken = new Set(others.map((player) => player.nameKey));
+
   for (let number = 1; ; number++) {
     const label = number === 1 ? name : `${name} (${number})`;
+    if (taken.has(label.toLowerCase())) continue;
     try {
       return await Player.create({ gameId: game._id, name: label, nameKey: label.toLowerCase() });
     } catch (error) {
+      // Another Jana joined a moment ago. Try the next number.
       if (!isDuplicate(error)) throw error;
     }
   }

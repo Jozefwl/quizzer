@@ -49,6 +49,7 @@ test('the social preview is escaped HTML with Open Graph tags', async () => {
   assert.ok(res.text.includes('<meta property="og:image" content="https://quizzer.test/og.png">'));
   assert.ok(res.text.includes(`<meta property="og:url" content="https://quizzer.test/s/${id}">`));
   assert.ok(res.text.includes(`url=/shared/${id}`));
+  assert.ok(res.text.includes('<link rel="icon" href="/favicon.svg"'));
 });
 
 test('a signed-in reader can copy a shared quiz', async () => {

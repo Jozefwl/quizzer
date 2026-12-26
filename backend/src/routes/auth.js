@@ -42,7 +42,7 @@ export function authRoutes({ config, tokens, engine, limits, requireUser }) {
 
   router.get('/me', requireUser, (req, res) => res.json({ user: publicUser(req.user) }));
 
-  router.delete('/me', limits.login, requireUser, async (req, res) => {
+  router.delete('/me', requireUser, limits.login, async (req, res) => {
     await deleteAccount(req.user, req.body?.password, engine);
     res.clearCookie(COOKIE, cookieOptions).status(204).end();
   });

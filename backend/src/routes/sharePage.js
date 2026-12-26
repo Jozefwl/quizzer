@@ -28,6 +28,7 @@ export function sharePageRoutes({ config }) {
 <head>
 <meta charset="utf-8">
 <title>${title} · Quizzer</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="description" content="${description}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Quizzer">

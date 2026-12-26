@@ -115,3 +115,19 @@ test('the 11th failed login in a row is blocked', async () => {
   assert.equal(blocked.status, 429);
   assert.deepEqual(blocked.body, { error: 'too_many_requests' });
 });
+
+test('wrong logins of one person do not lock out others on the same network', async () => {
+  const ip = randomIp();
+  const teacher = await registerUser(app);
+  for (let i = 0; i < 12; i++) await login({ login: 'student', password: 'wrong wrong' }, ip);
+  const res = await login({ login: teacher.username, password: PASSWORD }, ip);
+  assert.equal(res.status, 200);
+});
+
+test('trying many different names from one network is stopped too', async () => {
+  const ip = randomIp();
+  const statuses = [];
+  for (let i = 0; i < 101; i++) statuses.push((await login({ login: `name${i}`, password: 'x' }, ip)).status);
+  assert.equal(statuses[99], 401);
+  assert.equal(statuses[100], 429);
+});

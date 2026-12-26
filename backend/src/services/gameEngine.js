@@ -65,6 +65,9 @@ export function createGameEngine({ clock }) {
     return finishedStep();
   }
 
+  /** Everybody here now, and also those who voted and then locked their phone. */
+  const countPeople = (uid, answers) => new Set([...(online.get(uid)?.keys() ?? []), ...answers.map((answer) => String(answer.playerId))]).size;
+
   const finishedStep = () => ({ phase: 'finished', quizRunning: false, phaseEndsAt: null, endedAt: new Date(clock.now()) });
 
   async function apply(filter, step) {
@@ -87,18 +90,25 @@ export function createGameEngine({ clock }) {
 
   /** Open a game for a quiz, or return the one that is already running. */
   async function create(quiz) {
-    const problems = quizProblems(quiz);
-    if (problems.length) throw new HttpError(400, 'quiz_not_ready', { problems });
-
     const running = () => Game.findOne({ quizId: quiz._id, quizRunning: true });
     const existing = await running();
-    if (existing) return existing;
+    if (existing && existing.phase !== 'lobby') return existing;
+
+    const problems = quizProblems(quiz);
+    if (problems.length) throw new HttpError(400, 'quiz_not_ready', { problems });
+    const content = { title: quiz.title.trim(), questions: quiz.questions.map(plainQuestion) };
+
+    if (existing) {
+      // Nobody has seen a question yet, so a correction made in the meantime still gets in.
+      const updated = await Game.findOneAndUpdate({ uid: existing.uid, phase: 'lobby' }, { $set: content }, { returnDocument: 'after' });
+      if (updated) await onChange(updated.uid);
+      return updated ?? existing;
+    }
     try {
       const game = await Game.create({
         quizId: quiz._id,
         ownerId: quiz.ownerId,
-        title: quiz.title.trim(),
-        questions: quiz.questions.map(plainQuestion),
+        ...content,
         startedAt: new Date(clock.now()),
       });
       schedule(game);
@@ -135,7 +145,7 @@ export function createGameEngine({ clock }) {
       question: current && !finished ? plainQuestion(current) : null,
       phaseEndsAt: game.phaseEndsAt?.getTime() ?? null,
       serverNow: clock.now(),
-      connected: online.get(uid)?.size ?? 0,
+      connected: countPeople(uid, currentAnswers),
       answered: currentAnswers.length,
       results: game.phase === 'result' ? tallyQuestion(current, currentAnswers) : null,
     };
@@ -182,11 +192,11 @@ export function createGameEngine({ clock }) {
     async progress(uid) {
       const game = await Game.findOne({ uid }).lean();
       const questionId = game?.questions[game.currentIndex]?.id;
-      const [answered, players] = await Promise.all([
-        questionId ? Answer.countDocuments({ gameId: game._id, questionId }) : 0,
+      const [answers, players] = await Promise.all([
+        questionId ? Answer.find({ gameId: game._id, questionId }).select('playerId').lean() : [],
         Player.find({ gameId: game?._id }).sort({ joinedAt: 1 }).select('name').lean(),
       ]);
-      return { index: game?.currentIndex, connected: online.get(uid)?.size ?? 0, answered, players: players.map((player) => player.name) };
+      return { index: game?.currentIndex, connected: countPeople(uid, answers), answered: answers.length, players: players.map((player) => player.name) };
     },
 
     playerOnline(uid, playerId) {

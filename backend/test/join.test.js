@@ -1,6 +1,7 @@
 import test, { before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestApp, registerUser, createQuiz, joinGame } from './helpers.js';
+import { Player } from '../src/models/Player.js';
 
 let app, owner, quiz, game;
 before(async () => { app = await startTestApp(); });
@@ -63,4 +64,24 @@ test('a whole classroom behind one IP address gets in at once', async () => {
   const results = await Promise.all(Array.from({ length: 60 }, (_, i) => join(i % 2 ? 'Same' : `Person ${i}`)));
   assert.ok(results.every((r) => r.status === 201));
   assert.equal(new Set(results.map((r) => r.body.player.name)).size, 60);
+});
+
+test('a number that is already taken is skipped and a huge one does not matter', async () => {
+  const names = [];
+  for (const name of ['Jana', 'Jana (2)', 'Jana (99999999999999999999)', 'Jana', 'Jana']) names.push((await joinGame(app, game.joinCode, name)).player.name);
+  assert.deepEqual(names.slice(3), ['Jana (3)', 'Jana (4)']);
+});
+
+test('the thousandth Jana does not cost a thousand tries', async (t) => {
+  await Player.insertMany(Array.from({ length: 300 }, (_, i) => ({ gameId: game._id, name: `Jana (${i})`, nameKey: i ? `jana (${i + 1})` : 'jana' })));
+  const create = t.mock.method(Player, 'create');
+  assert.equal((await join('Jana')).body.player.name, 'Jana (301)');
+  assert.ok(create.mock.callCount() <= 2, `${create.mock.callCount()} tries`);
+});
+
+test('a game has room for 500 people', async () => {
+  await Player.insertMany(Array.from({ length: 500 }, (_, i) => ({ gameId: game._id, name: `P${i}`, nameKey: `p${i}` })));
+  const res = await join('Late');
+  assert.equal(res.status, 409);
+  assert.equal(res.body.error, 'game_full');
 });
