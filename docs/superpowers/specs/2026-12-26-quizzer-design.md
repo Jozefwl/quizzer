@@ -75,7 +75,7 @@ Frontend si nový access token vypýta sám tesne pred vypršaním a tiež pri o
 
 **Quiz**: `uid`, `ownerId`, `title`, `description`, `questions[]`, `isTemplate`, `share` (bool), `shareId`, `revision`, `updatedAt`.
 
-**Question** (vnorená): `id`, `type`, `title`, `imageUrl`, `options[{id, text}]`, `answerSeconds` (5 až 600, predvolene 20), `resultSeconds` (3 až 120, predvolene 8).
+**Question** (vnorená): `id`, `type`, `title`, `imageUrl`, `options[{id, text}]`, `answerSeconds` (5 až 600, predvolene 15), `resultSeconds` (3 až 120, predvolene 8).
 
 | Typ | Možnosti | Výber |
 |---|---|---|

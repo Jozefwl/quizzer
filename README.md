@@ -59,7 +59,7 @@ cd frontend && npm ci && npm run dev     # http://localhost:5173, open this one
       "title": "How much experience do you have?",
       "options": ["None", "A little", "A year", "More"],
       "imageUrl": "https://example.com/picture.png",
-      "answerSeconds": 20,
+      "answerSeconds": 15,
       "resultSeconds": 8
     },
     { "type": "yesno", "title": "Do you use Docker?" },
@@ -69,7 +69,7 @@ cd frontend && npm ci && npm run dev     # http://localhost:5173, open this one
 ```
 
 - `type`: `single` (2 to 4 options), `yesno` (options are given), `multiple` (2 to 8 options).
-- `answerSeconds`: 5 to 600, default 20. `resultSeconds`: 3 to 120, default 8.
+- `answerSeconds`: 5 to 600, default 15. `resultSeconds`: 3 to 120, default 8.
 - `imageUrl`: optional, `https` only.
 
 ## Settings of the backend
