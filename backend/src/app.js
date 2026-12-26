@@ -7,6 +7,7 @@ import { createTokens } from './lib/tokens.js';
 import { createRateLimits } from './middleware/rateLimits.js';
 import { requireUser } from './middleware/requireUser.js';
 import { authRoutes } from './routes/auth.js';
+import { joinRoutes } from './routes/join.js';
 import { quizRoutes } from './routes/quizzes.js';
 import './models/Answer.js';
 import './models/Game.js';
@@ -16,7 +17,7 @@ import './models/RefreshToken.js';
 import './models/User.js';
 
 /** Build the HTTP part of the backend. The live part is in realtime.js. */
-export function createApp({ config }) {
+export function createApp({ config, engine }) {
   const app = express();
   app.set('trust proxy', config.trustProxy);
   app.use(helmet());
@@ -29,9 +30,10 @@ export function createApp({ config }) {
   app.use(cookieParser());
 
   const tokens = createTokens(config.jwtSecret);
-  const context = { config, tokens, limits: createRateLimits(), requireUser: requireUser(tokens) };
+  const context = { config, tokens, engine, limits: createRateLimits(), requireUser: requireUser(tokens) };
   app.use('/api/auth', authRoutes(context));
   app.use('/api/quizzes', quizRoutes(context));
+  app.use('/api/join', joinRoutes(context));
 
   app.use(() => { throw notFound(); });
   app.use(errorHandler);

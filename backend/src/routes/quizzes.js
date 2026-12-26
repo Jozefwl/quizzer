@@ -7,7 +7,7 @@ import {
 } from '../services/quizService.js';
 import { Quiz } from '../models/Quiz.js';
 
-export function quizRoutes({ config, requireUser }) {
+export function quizRoutes({ config, engine, requireUser }) {
   const router = Router();
   router.use(requireUser);
   const view = (quiz) => quizView(quiz, config);
@@ -43,6 +43,12 @@ export function quizRoutes({ config, requireUser }) {
 
   router.post('/:uid/duplicate', async (req, res) => {
     res.status(201).json(view(await duplicateQuiz(req.userId, req.params.uid, validate(duplicateSchema, req.body))));
+  });
+
+  // Opens a new game, or the one that is already running.
+  router.post('/:uid/games', async (req, res) => {
+    const game = await engine.create(await findOwnQuiz(req.userId, req.params.uid));
+    res.status(201).json({ gameUid: game.uid });
   });
 
   return router;
