@@ -7,8 +7,11 @@ import { createTokens } from './lib/tokens.js';
 import { createRateLimits } from './middleware/rateLimits.js';
 import { requireUser } from './middleware/requireUser.js';
 import { authRoutes } from './routes/auth.js';
+import { gameRoutes } from './routes/games.js';
 import { joinRoutes } from './routes/join.js';
 import { quizRoutes } from './routes/quizzes.js';
+import { sharedRoutes } from './routes/shared.js';
+import { sharePageRoutes } from './routes/sharePage.js';
 import './models/Answer.js';
 import './models/Game.js';
 import './models/Player.js';
@@ -33,7 +36,10 @@ export function createApp({ config, engine }) {
   const context = { config, tokens, engine, limits: createRateLimits(), requireUser: requireUser(tokens) };
   app.use('/api/auth', authRoutes(context));
   app.use('/api/quizzes', quizRoutes(context));
+  app.use('/api/games', gameRoutes(context));
   app.use('/api/join', joinRoutes(context));
+  app.use('/api/shared', sharedRoutes(context));
+  app.use('/s', sharePageRoutes(context));
 
   app.use(() => { throw notFound(); });
   app.use(errorHandler);

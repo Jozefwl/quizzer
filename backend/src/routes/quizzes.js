@@ -1,10 +1,13 @@
 import { Router } from 'express';
 import { validate } from '../lib/validate.js';
-import { createSchema, duplicateSchema, saveSchema } from '../schemas/quiz.js';
+import { createSchema, duplicateSchema, saveSchema, shareSchema } from '../schemas/quiz.js';
+import { deleteQuiz } from '../services/deleteService.js';
+import { listGames } from '../services/historyService.js';
 import { exportQuiz, importQuiz } from '../services/quizRules.js';
 import {
   conflict, createQuiz, duplicateQuiz, findOwnQuiz, listQuizzes, quizView, saveQuiz,
 } from '../services/quizService.js';
+import { setShare } from '../services/shareService.js';
 import { Quiz } from '../models/Quiz.js';
 
 export function quizRoutes({ config, engine, requireUser }) {
@@ -31,8 +34,7 @@ export function quizRoutes({ config, engine, requireUser }) {
   });
 
   router.delete('/:uid', async (req, res) => {
-    const quiz = await findOwnQuiz(req.userId, req.params.uid);
-    await quiz.deleteOne();
+    await deleteQuiz(await findOwnQuiz(req.userId, req.params.uid));
     res.status(204).end();
   });
 
@@ -43,6 +45,16 @@ export function quizRoutes({ config, engine, requireUser }) {
 
   router.post('/:uid/duplicate', async (req, res) => {
     res.status(201).json(view(await duplicateQuiz(req.userId, req.params.uid, validate(duplicateSchema, req.body))));
+  });
+
+  router.put('/:uid/share', async (req, res) => {
+    const { share } = validate(shareSchema, req.body);
+    const { quiz } = view(await setShare(req.userId, req.params.uid, share));
+    res.json({ share: quiz.share, shareUrl: quiz.shareUrl });
+  });
+
+  router.get('/:uid/games', async (req, res) => {
+    res.json({ games: await listGames(await findOwnQuiz(req.userId, req.params.uid)) });
   });
 
   // Opens a new game, or the one that is already running.

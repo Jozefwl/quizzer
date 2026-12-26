@@ -25,6 +25,7 @@ const content = {
 export const saveSchema = z.object({ revision: z.number().int(), ...content });
 export const createSchema = z.object({ title: z.string().max(150).default(''), templateUid: z.string().max(40).optional() });
 export const duplicateSchema = z.object({ asTemplate: z.boolean().default(false) });
+export const shareSchema = z.object({ share: z.boolean() });
 
 // The JSON people write by hand: options are plain strings and most fields may be left out.
 export const importSchema = z.object({

@@ -5,10 +5,11 @@ import { loginSchema, registerSchema } from '../schemas/auth.js';
 import {
   REFRESH_MS, checkLogin, issueRefreshToken, publicUser, registerUser, revokeRefreshToken, rotateRefreshToken,
 } from '../services/authService.js';
+import { deleteAccount } from '../services/deleteService.js';
 
 const COOKIE = 'quizzer_refresh';
 
-export function authRoutes({ config, tokens, limits, requireUser }) {
+export function authRoutes({ config, tokens, engine, limits, requireUser }) {
   const router = Router();
   // JavaScript cannot read this cookie and the browser sends it only to /api/auth.
   const cookieOptions = { httpOnly: true, secure: config.secureCookies, sameSite: 'strict', path: '/api/auth' };
@@ -40,6 +41,11 @@ export function authRoutes({ config, tokens, limits, requireUser }) {
   });
 
   router.get('/me', requireUser, (req, res) => res.json({ user: publicUser(req.user) }));
+
+  router.delete('/me', limits.login, requireUser, async (req, res) => {
+    await deleteAccount(req.user, req.body?.password, engine);
+    res.clearCookie(COOKIE, cookieOptions).status(204).end();
+  });
 
   return router;
 }
