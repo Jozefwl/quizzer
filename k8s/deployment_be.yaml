@@ -5,7 +5,7 @@ metadata:
   namespace: apps
   labels:
     app: quizzer-backend
-    version: 0.1.0
+    version: 0.1.1
 spec:
   # Exactly one. The timers of running games live in this process, two of them would fight over a game.
   replicas: 1
@@ -18,7 +18,7 @@ spec:
     metadata:
       labels:
         app: quizzer-backend
-        version: 0.1.0
+        version: 0.1.1
     spec:
       automountServiceAccountToken: false
       nodeSelector:
@@ -27,7 +27,7 @@ spec:
         - name: harbor-credentials
       containers:
         - name: quizzer-backend
-          image: harbor.waldoserver.top/quizzer/backend:0.1.0
+          image: harbor.waldoserver.top/quizzer/backend:0.1.1
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
