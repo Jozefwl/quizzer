@@ -58,3 +58,19 @@ export async function request(url, method, path, { body, token, cookie, headers 
     setCookie: response.headers.get('set-cookie'),
   };
 }
+
+export const PASSWORD = 'correct horse battery';
+let counter = 0;
+
+/** Register a fresh user. A random client IP keeps the rate limits out of unrelated tests. */
+export async function registerUser(app, { username = `user${++counter}`, password = PASSWORD } = {}) {
+  const res = await app.request('POST', '/api/auth/register', {
+    body: { username, email: `${username}@example.test`, password },
+    headers: { 'X-Forwarded-For': randomIp() },
+  });
+  if (res.status !== 201) throw new Error(`register failed: ${res.status} ${res.text}`);
+  return { username, token: res.body.accessToken, cookie: cookieOf(res), user: res.body.user };
+}
+
+export const randomIp = () => `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250)).join('.')}`;
+export const cookieOf = (res) => res.setCookie?.split(';')[0];

@@ -3,6 +3,10 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { isDbReady } from './db.js';
 import { errorHandler, notFound } from './lib/errors.js';
+import { createTokens } from './lib/tokens.js';
+import { createRateLimits } from './middleware/rateLimits.js';
+import { requireUser } from './middleware/requireUser.js';
+import { authRoutes } from './routes/auth.js';
 import './models/Answer.js';
 import './models/Game.js';
 import './models/Player.js';
@@ -22,6 +26,10 @@ export function createApp({ config }) {
 
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
+
+  const tokens = createTokens(config.jwtSecret);
+  const context = { config, tokens, limits: createRateLimits(), requireUser: requireUser(tokens) };
+  app.use('/api/auth', authRoutes(context));
 
   app.use(() => { throw notFound(); });
   app.use(errorHandler);
