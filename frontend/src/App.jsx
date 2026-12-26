@@ -8,6 +8,10 @@ import { NotFound } from './pages/NotFound.jsx';
 const page = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
 const Dashboard = page(() => import('./pages/Dashboard.jsx'), 'Dashboard');
 const Editor = page(() => import('./pages/Editor.jsx'), 'Editor');
+const HostGame = page(() => import('./pages/HostGame.jsx'), 'HostGame');
+const History = page(() => import('./pages/Results.jsx'), 'History');
+const GameResults = page(() => import('./pages/Results.jsx'), 'GameResults');
+const Play = page(() => import('./pages/Play.jsx'), 'Play');
 const Shared = page(() => import('./pages/Shared.jsx'), 'Shared');
 const Terms = page(() => import('./pages/Terms.jsx'), 'Terms');
 
@@ -33,6 +37,10 @@ export function App() {
       <Routes>
         <Route path="/" element={<Private><Home /></Private>} />
         <Route path="/quiz/:uid" element={<Private><Editor /></Private>} />
+        <Route path="/quiz/:uid/results" element={<Private><History /></Private>} />
+        <Route path="/results/:gameUid" element={<Private><GameResults /></Private>} />
+        <Route path="/host/:gameUid" element={<Private><HostGame /></Private>} />
+        <Route path="/play/:joinCode" element={<Play />} />
         <Route path="/shared/:shareId" element={<Shared />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="*" element={<NotFound />} />
