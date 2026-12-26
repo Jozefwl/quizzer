@@ -1,0 +1,49 @@
+import { Router } from 'express';
+import { validate } from '../lib/validate.js';
+import { createSchema, duplicateSchema, saveSchema } from '../schemas/quiz.js';
+import { exportQuiz, importQuiz } from '../services/quizRules.js';
+import {
+  conflict, createQuiz, duplicateQuiz, findOwnQuiz, listQuizzes, quizView, saveQuiz,
+} from '../services/quizService.js';
+import { Quiz } from '../models/Quiz.js';
+
+export function quizRoutes({ config, requireUser }) {
+  const router = Router();
+  router.use(requireUser);
+  const view = (quiz) => quizView(quiz, config);
+
+  router.get('/', async (req, res) => res.json({ quizzes: await listQuizzes(req.userId) }));
+
+  router.post('/', async (req, res) => {
+    res.status(201).json(view(await createQuiz(req.userId, validate(createSchema, req.body))));
+  });
+
+  router.post('/import', async (req, res) => {
+    res.status(201).json(view(await Quiz.create({ ownerId: req.userId, ...importQuiz(req.body) })));
+  });
+
+  router.get('/:uid', async (req, res) => res.json(view(await findOwnQuiz(req.userId, req.params.uid))));
+
+  router.put('/:uid', async (req, res) => {
+    const { saved, newer } = await saveQuiz(req.userId, req.params.uid, validate(saveSchema, req.body));
+    if (!saved) throw conflict(view(newer));
+    res.json(view(saved));
+  });
+
+  router.delete('/:uid', async (req, res) => {
+    const quiz = await findOwnQuiz(req.userId, req.params.uid);
+    await quiz.deleteOne();
+    res.status(204).end();
+  });
+
+  router.get('/:uid/export', async (req, res) => {
+    const quiz = await findOwnQuiz(req.userId, req.params.uid);
+    res.attachment('quiz.json').json(exportQuiz(quiz));
+  });
+
+  router.post('/:uid/duplicate', async (req, res) => {
+    res.status(201).json(view(await duplicateQuiz(req.userId, req.params.uid, validate(duplicateSchema, req.body))));
+  });
+
+  return router;
+}
