@@ -30,12 +30,12 @@ test('a name is enough to join and the person knows it will be shown', async () 
   const api = server({ [`POST ${URL_JOIN}`]: ({ body }) => [201, { playerToken: 'ticket', player: { uid: 'p1', name: body.name } }] });
   openPage();
   await userEvent.type(await screen.findByLabelText('Your name'), 'Jana');
-  expect(screen.getByText('At the end, your answers appear on the screen with your name.')).toBeInTheDocument();
+  expect(screen.getByText('At the end, the big screen shows your name and your answers.')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Join' }));
   await waitFor(() => expect(sockets).toHaveLength(1));
   expect(await lastSocket().readAuth()).toEqual({ role: 'player', token: 'ticket' });
   await lastSocket().open(stateOf('lobby'));
-  expect(screen.getByText('You are in, Jana.')).toBeInTheDocument();
+  expect(screen.getByText("You're in, Jana.")).toBeInTheDocument();
   expect(api.calls.at(-1).body).toEqual({ name: 'Jana' });
   expect(JSON.parse(localStorage.getItem(KEY)).token).toBe('ticket');
 });
@@ -43,7 +43,7 @@ test('a name is enough to join and the person knows it will be shown', async () 
 test('a closed game offers no name form', async () => {
   server({ [`GET ${URL_JOIN}`]: () => [200, { running: false, title: null }] });
   openPage();
-  expect(await screen.findByText('This poll is over.')).toBeInTheDocument();
+  expect(await screen.findByText('This quiz is over.')).toBeInTheDocument();
   expect(screen.queryByLabelText('Your name')).not.toBeInTheDocument();
 });
 
@@ -53,7 +53,7 @@ test('one tap sends a single choice and it can be changed', async () => {
   socket.reply = () => ({ status: answers.shift() });
   await userEvent.click(option('Tabs'));
   expect(socket.sent).toEqual([['answer:submit', { questionId: 'q1', optionIds: ['a'] }]]);
-  expect(await screen.findByText('Answer received. You can still change it.')).toBeInTheDocument();
+  expect(await screen.findByText('Got your answer. You can still change it.')).toBeInTheDocument();
   await userEvent.click(option('Spaces'));
   expect(await screen.findByText('Answer changed.')).toBeInTheDocument();
   expect(option('Spaces')).toHaveAttribute('aria-pressed', 'true');
@@ -72,8 +72,8 @@ test('a multiple choice is sent only with the button', async () => {
 });
 
 test.each([
-  ['unchanged', 'We already have this answer.'], ['too_late', 'Time is up.'],
-  ['invalid', 'This answer cannot be saved.'], ['error', 'It did not get through. Try again.'],
+  ['unchanged', 'We already have this answer.'], ['too_late', "Too late, this answer doesn't count."],
+  ['invalid', "This answer can't be saved."], ['error', "That didn't go through. Try again."],
 ])('status %s has its own text', async (status, text) => {
   const socket = await joined(stateOf('question'));
   socket.reply = () => ({ status });
@@ -85,7 +85,7 @@ test('a vote that did not go through does not look chosen', async () => {
   const socket = await joined(stateOf('question', { yourAnswer: ['a'] }));
   socket.reply = () => { throw new Error('timeout'); };
   await userEvent.click(option('Spaces'));
-  expect(await screen.findByText('It did not get through. Try again.')).toBeInTheDocument();
+  expect(await screen.findByText("That didn't go through. Try again.")).toBeInTheDocument();
   expect(option('Tabs')).toHaveAttribute('aria-pressed', 'true');
   expect(option('Spaces')).toHaveAttribute('aria-pressed', 'false');
 });
@@ -101,7 +101,7 @@ test('the buttons lock when the time runs out', async () => {
   expect(option('Tabs')).toBeEnabled();
   await act(() => vi.advanceTimersByTimeAsync(20_500));
   expect(option('Tabs')).toBeDisabled();
-  expect(screen.getByText('Time is up. Results are coming.')).toBeInTheDocument();
+  expect(screen.getByText("Time's up. Results in a moment.")).toBeInTheDocument();
 });
 
 test('results show percentages and mark the own answer', async () => {
@@ -122,7 +122,7 @@ test('a lost connection and the end are announced', async () => {
   await socket.receive('disconnect', 'transport close');
   expect(screen.getByText('Reconnecting…')).toBeInTheDocument();
   await socket.open(stateOf('finished'));
-  expect(screen.getByText('Thank you, Jana.')).toBeInTheDocument();
+  expect(screen.getByText('Thanks, Jana.')).toBeInTheDocument();
 });
 
 test('a ticket that is no longer valid is thrown away', async () => {
@@ -132,6 +132,6 @@ test('a ticket that is no longer valid is thrown away', async () => {
   await waitFor(() => expect(sockets).toHaveLength(1));
   lastSocket().active = false;
   await lastSocket().receive('connect_error', new Error('unauthorized'));
-  expect(await screen.findByText('This poll is over.')).toBeInTheDocument();
+  expect(await screen.findByText('This quiz is over.')).toBeInTheDocument();
   expect(localStorage.getItem(KEY)).toBeNull();
 });

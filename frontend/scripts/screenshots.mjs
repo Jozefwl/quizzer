@@ -76,7 +76,7 @@ try {
   await host.getByLabel('Password').fill('a long demo password');
   await shot(host, 'register');
   await host.getByRole('button', { name: 'Create account' }).click();
-  await host.getByText('No quiz yet.').waitFor();
+  await host.getByText('No quizzes yet.').waitFor();
   await shot(host, 'empty-list');
   await host.getByRole('button', { name: 'Import JSON' }).click();
   await host.getByLabel('JSON', { exact: true }).fill(JSON.stringify(QUIZ, null, 2));
@@ -111,7 +111,7 @@ try {
   await jana.getByLabel('Your name').fill('Jana');
   await shot(jana, 'phone-name');
   await jana.getByRole('button', { name: 'Join' }).click();
-  await jana.getByText('You are in, Jana.').waitFor();
+  await jana.getByText("You're in, Jana.").waitFor();
   await shot(jana, 'phone-wait');
 
   const crowd = await Promise.all(CROWD.map(async (person) => {
@@ -120,7 +120,7 @@ try {
     await new Promise((resolve) => socket.once('game:state', resolve));
     return socket;
   }));
-  await host.getByText('People here: 11').waitFor();
+  await host.getByText('Joined: 11').waitFor();
   await shot(host, 'lobby-light');
   await theme(host, 'dark'); await shot(host, 'lobby-dark'); await theme(host, 'light');
 
@@ -128,7 +128,7 @@ try {
   const asked = crowd.map((socket) => new Promise((resolve) => socket.once('game:state', resolve)));
   await host.getByRole('button', { name: 'Begin' }).click();
   await jana.getByRole('button', { name: /Networking/ }).click();
-  await jana.getByText('Answer received. You can still change it.').waitFor();
+  await jana.getByText('Got your answer. You can still change it.').waitFor();
   await jana.getByRole('button', { name: /Pods/ }).click();
   await jana.getByText('Answer changed.').waitFor();
   await savePreview(jana, 'phone');
@@ -154,7 +154,7 @@ try {
   await host.getByRole('button', { name: 'Next question' }).click();
   await jana.getByRole('button', { name: 'Slovenčina' }).click();
   await jana.getByRole('button', { name: /Áno/ }).click();
-  await jana.getByText('Odpoveď prijatá').waitFor();
+  await jana.getByText('Odpoveď máme.').waitFor();
   await shot(jana, 'phone-yesno-sk');
   await host.getByText('100 %').waitFor();
   await host.getByRole('heading', { name: QUIZ.questions[2].title }).waitFor();
@@ -163,13 +163,13 @@ try {
   await jana.getByRole('button', { name: /A working cluster/ }).click();
   await jana.getByRole('button', { name: /New friends/ }).click();
   await jana.getByRole('button', { name: 'Odoslať' }).click();
-  await jana.getByText('Odpoveď prijatá').waitFor();
+  await jana.getByText('Odpoveď máme.').waitFor();
   await shot(jana, 'phone-multiple');
   await shot(host, 'question-with-image');
   await host.getByRole('button', { name: 'Close voting' }).click();
 
   // ---- the end: names, autoscroll, closed door ----
-  await host.getByRole('heading', { name: 'That is what the room thinks.' }).waitFor();
+  await host.getByRole('heading', { name: "Here's how you voted." }).waitFor();
   assert.match(await host.locator('.overview-item').first().innerText(), /Jana/);
   await shot(host, 'overview-light');
   await host.getByRole('button', { name: 'Autoscroll' }).click();
@@ -182,11 +182,11 @@ try {
   await host.waitForTimeout(500);
   assert.equal(await host.evaluate(() => scrollY), stopped, 'the wheel stops autoscroll');
   await theme(host, 'dark'); await shot(host, 'overview-dark'); await theme(host, 'light');
-  await jana.getByText('Ďakujeme, Jana.').waitFor();
+  await jana.getByText('Vďaka, Jana.').waitFor();
   await shot(jana, 'phone-end');
   const late = await open(phoneSize.viewport, phoneSize);
   await late.goto(joinUrl);
-  await late.getByText('This poll is over.').waitFor();
+  await late.getByText('This quiz is over.').waitFor();
 
   // ---- the rest on a small screen and in Slovak ----
   await host.goto(APP);

@@ -45,7 +45,7 @@ test('the login page shows both previews and says what went wrong in the chosen 
   fakeServer({ 'POST /api/auth/login': () => [401, { error: 'wrong_login' }] });
   renderApp(<App />);
   expect(await screen.findByAltText('The big screen with a question and its results')).toBeInTheDocument();
-  expect(screen.getByAltText('The phone of a person who is voting')).toBeInTheDocument();
+  expect(screen.getByAltText('A phone during voting')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Slovenčina' }));
   await userEvent.type(screen.getByLabelText('Meno alebo e-mail'), 'jozef');
   await userEvent.type(screen.getByLabelText('Heslo'), 'zle');
@@ -61,7 +61,7 @@ test('a new person can switch to registration', async () => {
   await userEvent.type(screen.getByLabelText('E-mail'), 'jana@example.test');
   await userEvent.type(screen.getByLabelText('Password'), 'long enough password');
   await userEvent.click(screen.getByRole('button', { name: 'Create account' }));
-  expect(await screen.findByText('No quiz yet.')).toBeInTheDocument();
+  expect(await screen.findByText('No quizzes yet.')).toBeInTheDocument();
   expect(server.calls[0].body).toEqual({ username: 'jana', email: 'jana@example.test', password: 'long enough password' });
 });
 
@@ -103,12 +103,12 @@ test('a new question offers four options, yes-no offers none', async () => {
   editor(quizOf({ questions: [] }));
   await userEvent.click(await screen.findByRole('button', { name: 'Add question' }));
   expect(screen.getAllByLabelText(/^Option \d$/)).toHaveLength(4);
-  expect(screen.getByLabelText('Time to answer (s)')).toHaveValue(20);
+  expect(screen.getByLabelText('Time to answer (s)')).toHaveValue(15);
   expect(screen.getByLabelText('Time for results (s)')).toHaveValue(8);
   expect(screen.queryByRole('button', { name: 'Add option' })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('radio', { name: 'Yes or no' }));
   expect(screen.queryAllByLabelText(/^Option \d$/)).toHaveLength(0);
-  await userEvent.click(screen.getByRole('radio', { name: 'More answers' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'Several answers' }));
   expect(screen.getAllByLabelText(/^Option \d$/)).toHaveLength(4);
   expect(screen.getByRole('button', { name: 'Add option' })).toBeInTheDocument();
 });
@@ -116,7 +116,7 @@ test('a new question offers four options, yes-no offers none', async () => {
 test('switching the type keeps the options already written', async () => {
   editor();
   await userEvent.click(await screen.findByRole('radio', { name: 'Yes or no' }));
-  await userEvent.click(screen.getByRole('radio', { name: 'More answers' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'Several answers' }));
   expect(screen.getByLabelText('Option 1')).toHaveValue('Tabs');
 });
 
@@ -130,10 +130,10 @@ test('an unfinished quiz cannot start and says why', async () => {
 test('only a full https link is shown as a picture', async () => {
   editor(quizOf({ questions: [question({ imageUrl: 'javascript:alert(1)' })] }));
   const field = await screen.findByLabelText('Image link (https)');
-  expect(screen.queryByAltText('Preview of the image')).not.toBeInTheDocument();
+  expect(screen.queryByAltText('Image preview')).not.toBeInTheDocument();
   await userEvent.clear(field);
   await userEvent.type(field, 'https://example.com/a.png');
-  expect(screen.getByAltText('Preview of the image')).toHaveAttribute('src', 'https://example.com/a.png');
+  expect(screen.getByAltText('Image preview')).toHaveAttribute('src', 'https://example.com/a.png');
 });
 
 test('a conflict lets the person keep either version', async () => {
@@ -163,7 +163,7 @@ test('import names the wrong question', async () => {
   await userEvent.click(field);
   await userEvent.paste('{oops');
   await userEvent.click(screen.getByRole('button', { name: 'Create quiz' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('This is not valid JSON.');
+  expect(await screen.findByRole('alert')).toHaveTextContent("This isn't valid JSON.");
   await userEvent.click(screen.getByRole('button', { name: 'Insert an example' }));
   await userEvent.click(screen.getByRole('button', { name: 'Create quiz' }));
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Question 2: add at least 2 options'));
@@ -194,7 +194,7 @@ test('a shared quiz is readable without an account', async () => {
 test('an expired link explains itself', async () => {
   fakeServer({ 'GET /api/shared/gone': () => [404, { error: 'not_found' }] });
   renderApp(<App />, { route: '/shared/gone' });
-  expect(await screen.findByText('This link has expired.')).toBeInTheDocument();
+  expect(await screen.findByText("This link doesn't work.")).toBeInTheDocument();
 });
 
 test('leaving with a broken network keeps the text for the next visit', async () => {

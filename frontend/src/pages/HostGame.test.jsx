@@ -27,7 +27,7 @@ const overviewOf = () => [{
 test('the lobby shows a QR code, the address, the people and a start button', async () => {
   const socket = await open(hostState('lobby'));
   expect(await socket.readAuth()).toMatchObject({ role: 'host', gameUid: 'g1' });
-  expect(screen.getByRole('img', { name: 'QR code for joining the game' })).toHaveAttribute('data-url', `${location.origin}/play/ABCD2345`);
+  expect(screen.getByRole('img', { name: 'QR code for joining the quiz' })).toHaveAttribute('data-url', `${location.origin}/play/ABCD2345`);
   expect(screen.getByText(/\/play\/ABCD2345/)).toBeInTheDocument();
   expect(screen.getByText('Jana')).toBeInTheDocument();
   await socket.receive('game:progress', { index: -1, connected: 3, answered: 0, players: ['Jana', 'Peter', '<b>Eva</b>'] });
@@ -46,7 +46,7 @@ test('during a question there are options, time and progress, but no percentages
   expect(screen.getByText('10 of 12 answered')).toBeInTheDocument();
   expect(document.body).not.toHaveTextContent('%');
   expect(document.body).not.toHaveTextContent('Jana');
-  expect(screen.getByRole('img', { name: 'QR code for joining the game' })).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: 'QR code for joining the quiz' })).toBeInTheDocument();
 });
 
 test('a picture that does not load disappears', async () => {
@@ -71,12 +71,12 @@ test('results show percentages and counts', async () => {
   expect(rows[0]).toHaveTextContent('Tabs');
   expect(rows[0]).toHaveTextContent('75 %');
   expect(rows[0]).toHaveTextContent('Votes: 3');
-  expect(screen.queryByText(/sum can pass 100/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/total can go over 100/)).not.toBeInTheDocument();
 });
 
 test('results of a multiple choice explain the sum', async () => {
   await open(hostState('result', { question: multipleQuestion }));
-  expect(screen.getByText(/sum can pass 100/)).toBeInTheDocument();
+  expect(screen.getByText(/total can go over 100/)).toBeInTheDocument();
 });
 
 test('ending the game asks first', async () => {
@@ -113,7 +113,7 @@ test("somebody else's game is not found", async () => {
   await waitFor(() => expect(sockets).toHaveLength(1));
   lastSocket().active = false;
   await lastSocket().receive('connect_error', new Error('not_found'));
-  expect(await screen.findByText('Nothing grows here.')).toBeInTheDocument();
+  expect(await screen.findByText('Page not found.')).toBeInTheDocument();
 });
 
 test('the history leads to old results with names', async () => {

@@ -4,7 +4,7 @@ export const MIN_OPTIONS = 2;
 
 export const newOption = () => ({ id: newId(), text: '' });
 export const newQuestion = () => ({
-  id: newId(), type: 'single', title: '', imageUrl: '', answerSeconds: 20, resultSeconds: 8,
+  id: newId(), type: 'single', title: '', imageUrl: '', answerSeconds: 15, resultSeconds: 8,
   options: Array.from({ length: 4 }, newOption),
 });
 
@@ -26,7 +26,7 @@ export const EXAMPLE = {
   title: 'Kubernetes warm-up',
   description: 'A quick poll before we start',
   questions: [
-    { type: 'single', title: 'How much experience do you have?', options: ['None', 'A little', 'A year', 'More'], answerSeconds: 20, resultSeconds: 8 },
+    { type: 'single', title: 'How much experience do you have?', options: ['None', 'A little', 'A year', 'More'], answerSeconds: 15, resultSeconds: 8 },
     { type: 'yesno', title: 'Do you use Docker?' },
     { type: 'multiple', title: 'What do you know?', options: ['Pod', 'Service', 'Ingress'] },
   ],
