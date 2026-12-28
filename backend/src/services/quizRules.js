@@ -3,7 +3,7 @@ import { HttpError } from '../lib/errors.js';
 import { importSchema } from '../schemas/quiz.js';
 
 const MIN_OPTIONS = 2;
-const MAX_OPTIONS = 8;
+const MAX_OPTIONS = 12;
 // Yes and no have fixed ids and no text. Every screen shows them in its own language.
 export const YES_NO = [{ id: 'yes', text: '' }, { id: 'no', text: '' }];
 

@@ -28,8 +28,8 @@ test('option counts follow the question type', () => {
   assert.deepEqual(problemsOf({ options: options(1) }), ['too_few_options']);
   assert.deepEqual(problemsOf({ options: options(4) }), []);
   for (const type of ['single', 'multiple']) {
-    assert.deepEqual(problemsOf({ type, options: options(8) }), []);
-    assert.deepEqual(problemsOf({ type, options: options(9) }), ['too_many_options']);
+    assert.deepEqual(problemsOf({ type, options: options(12) }), []);
+    assert.deepEqual(problemsOf({ type, options: options(13) }), ['too_many_options']);
   }
   assert.deepEqual(problemsOf({ options: [{ id: 'a', text: 'A' }, { id: 'b', text: ' ' }] }), ['empty_option']);
 });
