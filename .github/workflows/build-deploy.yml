@@ -31,13 +31,36 @@ concurrency:
   group: release
 
 jobs:
-  test-backend:
-    uses: ./.github/workflows/tests-backend.yml
-  test-frontend:
-    uses: ./.github/workflows/tests-frontend.yml
+  # Everything runs on our own runner. The repository is public, so this workflow must never start
+  # by itself on a pull request: a stranger's code would run inside our cluster.
+  test:
+    runs-on: [self-hosted, k8s]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # Downloads a MongoDB for the tests, it never touches the real one.
+      - name: Test backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm test
+
+      - name: Test frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
 
   release:
-    needs: [test-backend, test-frontend]
+    needs: test
     runs-on: [self-hosted, k8s]
     # The built-in GITHUB_TOKEN is enough for the commit, the tag and the release.
     permissions:

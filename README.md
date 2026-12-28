@@ -1,8 +1,6 @@
 # Quizzer
 
 [![Build and Deploy](https://img.shields.io/github/actions/workflow/status/Jozefwl/quizzer/build-deploy.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/Jozefwl/quizzer/actions/workflows/build-deploy.yml)
-[![Backend tests](https://img.shields.io/github/actions/workflow/status/Jozefwl/quizzer/tests-backend.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=backend%20tests)](https://github.com/Jozefwl/quizzer/actions/workflows/tests-backend.yml)
-[![Frontend tests](https://img.shields.io/github/actions/workflow/status/Jozefwl/quizzer/tests-frontend.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=frontend%20tests)](https://github.com/Jozefwl/quizzer/actions/workflows/tests-frontend.yml)
 [![Release](https://img.shields.io/github/v/release/Jozefwl/quizzer?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Jozefwl/quizzer/releases)
 [![react](https://img.shields.io/badge/react-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![vite](https://img.shields.io/badge/vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
