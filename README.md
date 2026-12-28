@@ -24,8 +24,8 @@ The repository and the images are public, no account is needed.
 ```sh
 git clone https://github.com/Jozefwl/quizzer.git
 
-docker pull harbor.waldoserver.top/quizzer/frontend:0.1.1   # listens on port 3000
-docker pull harbor.waldoserver.top/quizzer/backend:0.1.1    # listens on port 5000
+docker pull harbor.waldoserver.top/quizzer/frontend:0.2.0   # listens on port 3000
+docker pull harbor.waldoserver.top/quizzer/backend:0.2.0    # listens on port 5000
 ```
 
 Every version has its commands in [Releases](https://github.com/Jozefwl/quizzer/releases).

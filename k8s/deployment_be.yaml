@@ -5,7 +5,7 @@ metadata:
   namespace: apps
   labels:
     app: quizzer-backend
-    version: 0.1.1
+    version: 0.2.0
 spec:
   # One is enough. Two run only for a moment during an update, and they agree on running games
   # through MongoDB. More of them permanently would delay people on the other one by up to two seconds.
@@ -23,7 +23,7 @@ spec:
     metadata:
       labels:
         app: quizzer-backend
-        version: 0.1.1
+        version: 0.2.0
     spec:
       automountServiceAccountToken: false
       nodeSelector:
@@ -32,7 +32,7 @@ spec:
         - name: harbor-credentials
       containers:
         - name: quizzer-backend
-          image: harbor.waldoserver.top/quizzer/backend:0.1.1
+          image: harbor.waldoserver.top/quizzer/backend:0.2.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
