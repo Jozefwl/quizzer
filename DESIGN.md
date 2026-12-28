@@ -78,6 +78,8 @@ lobby ──start──▶ question ──time──▶ result ──time──�
 - `quizRunning` becomes `false` at the end. After that nobody can join and no vote is accepted.
 - Pressing Start again in the lobby brings the newest text of the quiz into the waiting game. After the first question it stays fixed.
 - Percent = votes for the option / people who answered this question. With multiple choice the sum can pass 100 %.
+- A question of the type `correct` has one right option. While people vote, the server sends the question without it, because anybody can read
+  the messages in their browser. It comes with the results, and the phone then says right or wrong.
 - Names are visible only to the creator: in the lobby, and at the answers in the final overview.
 - The backend runs as one copy. During an update the new one starts before the old one stops, so two run for a moment.
   Both have timers, but a move is one conditional change in MongoDB, so only one of them succeeds.

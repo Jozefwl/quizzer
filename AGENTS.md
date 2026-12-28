@@ -12,7 +12,8 @@ Read [DESIGN.md](DESIGN.md) first. Commands are in [README.md](README.md).
 
 ## Must stay true
 
-- It is a poll. No correct answers, points or leaderboards.
+- No points and no leaderboards. Only the question type `correct` has a right answer.
+- The right answer (`correctId`) stays on the server until the time runs out. Only the author's editor gets it earlier. Not the phones, not the big screen, not the shared link.
 - No secret in git. `MONGODB_URI` and `JWT_SECRET` live only in the Kubernetes secret `quizzer-secrets`. The GitHub runner manifest does not belong here either.
 - The server decides about time and votes. Never trust the clock or the state of a browser.
 - Someone else's quiz or game answers 404, never 403.

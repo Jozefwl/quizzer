@@ -13,7 +13,7 @@
 [![argo cd](https://img.shields.io/badge/argo%20cd-EF7B4D?style=for-the-badge&logo=argo&logoColor=white)](https://argo-cd.readthedocs.io/)
 
 Live polls. A question is on the big screen, people scan a QR code and vote on their phones.
-It is a poll, so there are no correct answers and no points.
+Most questions are a poll. A question can also have a right answer, which everyone learns when the time runs out. There are no points.
 
 Running at [quizzer.waldhauser.sk](https://quizzer.waldhauser.sk). How it works inside: [DESIGN.md](DESIGN.md).
 
@@ -64,12 +64,14 @@ cd frontend && npm ci && npm run dev     # http://localhost:5173, open this one
       "resultSeconds": 8
     },
     { "type": "yesno", "title": "Do you use Docker?" },
-    { "type": "multiple", "title": "What do you know?", "options": ["Pod", "Service", "Ingress"] }
+    { "type": "multiple", "title": "What do you know?", "options": ["Pod", "Service", "Ingress"] },
+    { "type": "correct", "title": "What keeps passwords?", "options": ["Service", "Secret", "Pod"], "correct": 2 }
   ]
 }
 ```
 
-- `type`: `single` (2 to 4 options), `yesno` (options are given), `multiple` (2 to 8 options).
+- `type`: `single` (one answer), `yesno` (options are given), `multiple` (several answers), `correct` (one answer, one option is right). All but `yesno` have 2 to 8 options.
+- `correct`: only for the type `correct`, the number of the right option counted from 1.
 - `answerSeconds`: 5 to 600, default 15. `resultSeconds`: 3 to 120, default 8.
 - `imageUrl`: optional, `https` only.
 
