@@ -2,7 +2,8 @@ import { nanoid } from 'nanoid';
 import { HttpError } from '../lib/errors.js';
 import { importSchema } from '../schemas/quiz.js';
 
-export const OPTION_LIMITS = { single: [2, 4], multiple: [2, 8] };
+const MIN_OPTIONS = 2;
+const MAX_OPTIONS = 8;
 // Yes and no have fixed ids and no text. Every screen shows them in its own language.
 export const YES_NO = [{ id: 'yes', text: '' }, { id: 'no', text: '' }];
 
@@ -20,11 +21,11 @@ function questionProblems(question) {
   if (!isWhole(question.resultSeconds, 3, 120)) codes.push('bad_result_seconds');
 
   if (question.type !== 'yesno') {
-    const [min, max] = OPTION_LIMITS[question.type];
-    if (question.options.length < min) codes.push('too_few_options');
-    else if (question.options.length > max) codes.push('too_many_options');
+    if (question.options.length < MIN_OPTIONS) codes.push('too_few_options');
+    else if (question.options.length > MAX_OPTIONS) codes.push('too_many_options');
     else if (question.options.some((option) => !option.text.trim())) codes.push('empty_option');
   }
+  if (question.type === 'correct' && !question.options.some((option) => option.id === question.correctId)) codes.push('no_correct_option');
   return codes;
 }
 
@@ -50,11 +51,10 @@ export function importQuiz(input) {
 
   const quiz = {
     ...result.data,
-    questions: result.data.questions.map((question) => ({
-      ...question,
-      id: nanoid(10),
-      options: question.type === 'yesno' ? YES_NO : question.options.map((text) => ({ id: nanoid(6), text })),
-    })),
+    questions: result.data.questions.map(({ correct, ...question }) => {
+      const options = question.type === 'yesno' ? YES_NO : question.options.map((text) => ({ id: nanoid(6), text }));
+      return { ...question, id: nanoid(10), options, correctId: (question.type === 'correct' && options[correct - 1]?.id) || '' };
+    }),
   };
   const missing = quizProblems(quiz);
   if (missing.length) throw new HttpError(400, 'invalid_quiz', { problems: missing });
@@ -66,9 +66,11 @@ export function exportQuiz(quiz) {
   return {
     title: quiz.title,
     description: quiz.description,
-    questions: quiz.questions.map(({ type, title, imageUrl, options, answerSeconds, resultSeconds }) => ({
+    questions: quiz.questions.map(({ type, title, imageUrl, options, correctId, answerSeconds, resultSeconds }) => ({
       type, title, imageUrl,
       ...(type === 'yesno' ? {} : { options: options.map((option) => option.text) }),
+      // Zero would mean "none", for a draft where nothing is marked yet.
+      ...(type === 'correct' ? { correct: options.findIndex((option) => option.id === correctId) + 1 } : {}),
       answerSeconds, resultSeconds,
     })),
   };

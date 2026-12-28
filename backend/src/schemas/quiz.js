@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const QUESTION_TYPES = ['single', 'yesno', 'multiple'];
+export const QUESTION_TYPES = ['single', 'yesno', 'multiple', 'correct'];
 const id = z.string().regex(/^[\w-]{1,40}$/);
 const uniqueIds = (items) => new Set(items.map((item) => item.id)).size === items.length;
 
@@ -12,6 +12,7 @@ const draftQuestion = z.object({
   title: z.string().max(300),
   imageUrl: z.string().max(2000),
   options: z.array(z.object({ id, text: z.string().max(200) })).max(20).refine(uniqueIds),
+  correctId: z.string().max(40).default(''),
   answerSeconds: z.number().min(0).max(100_000).nullable(),
   resultSeconds: z.number().min(0).max(100_000).nullable(),
 });
@@ -36,6 +37,7 @@ export const importSchema = z.object({
     title: z.string().max(300),
     imageUrl: z.string().max(2000).default(''),
     options: z.array(z.string().max(200)).max(20).default([]),
+    correct: z.number().int().optional(), // which option is right, counted from 1
     answerSeconds: z.number().default(15),
     resultSeconds: z.number().default(8),
   })).max(100),

@@ -7,6 +7,8 @@ export function tallyQuestion(question, answers) {
   const votes = answers.filter((answer) => answer.questionId === question.id);
   return {
     answered: votes.length,
+    // Counting happens after the time is up, so the right answer may be told now.
+    ...(question.type === 'correct' ? { correctId: question.correctId } : {}),
     options: question.options.map(({ id }) => {
       const count = votes.filter((vote) => vote.optionIds.includes(id)).length;
       return { id, count, percent: votes.length ? Math.round((count / votes.length) * 100) : 0 };
@@ -21,10 +23,10 @@ export function overview(questions, answers, players) {
 
   return questions.map((question) => {
     const votes = byQuestion.get(question.id) ?? [];
-    const { answered, options } = tallyQuestion(question, votes);
+    const { answered, options, ...right } = tallyQuestion(question, votes);
     const { id, type, title, imageUrl } = question;
     return {
-      question: { id, type, title, imageUrl, options: question.options.map((o) => ({ id: o.id, text: o.text })) },
+      question: { id, type, title, imageUrl, options: question.options.map((o) => ({ id: o.id, text: o.text })), ...right },
       answered,
       options: options.map((option) => ({
         ...option,

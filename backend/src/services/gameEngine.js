@@ -3,7 +3,7 @@ import { Answer } from '../models/Answer.js';
 import { Game } from '../models/Game.js';
 import { Player } from '../models/Player.js';
 import { quizProblems } from './quizRules.js';
-import { plainQuestion } from './quizService.js';
+import { fullQuestion, plainQuestion } from './quizService.js';
 import { overview, tallyQuestion } from './tally.js';
 
 // A game somebody forgot to end must not stay open to the internet.
@@ -101,7 +101,7 @@ export function createGameEngine({ clock }) {
 
     const problems = quizProblems(quiz);
     if (problems.length) throw new HttpError(400, 'quiz_not_ready', { problems });
-    const content = { title: quiz.title.trim(), questions: quiz.questions.map(plainQuestion) };
+    const content = { title: quiz.title.trim(), questions: quiz.questions.map(fullQuestion) };
 
     if (existing) {
       // Nobody has seen a question yet, so a correction made in the meantime still gets in.

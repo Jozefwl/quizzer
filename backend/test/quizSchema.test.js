@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { importQuiz, quizProblems } from '../src/services/quizRules.js';
+import { exportQuiz, importQuiz, quizProblems } from '../src/services/quizRules.js';
 
 const question = (changes = {}) => ({
   id: 'q1', type: 'single', title: 'Pick one', imageUrl: '', answerSeconds: 20, resultSeconds: 8,
@@ -27,9 +27,10 @@ test('problems carry the question number counted from 1', () => {
 test('option counts follow the question type', () => {
   assert.deepEqual(problemsOf({ options: options(1) }), ['too_few_options']);
   assert.deepEqual(problemsOf({ options: options(4) }), []);
-  assert.deepEqual(problemsOf({ options: options(5) }), ['too_many_options']);
-  assert.deepEqual(problemsOf({ type: 'multiple', options: options(8) }), []);
-  assert.deepEqual(problemsOf({ type: 'multiple', options: options(9) }), ['too_many_options']);
+  for (const type of ['single', 'multiple']) {
+    assert.deepEqual(problemsOf({ type, options: options(8) }), []);
+    assert.deepEqual(problemsOf({ type, options: options(9) }), ['too_many_options']);
+  }
   assert.deepEqual(problemsOf({ options: [{ id: 'a', text: 'A' }, { id: 'b', text: ' ' }] }), ['empty_option']);
 });
 
@@ -76,4 +77,22 @@ test('import says which question is wrong and why', () => {
   assert.deepEqual(problems({ title: 'T', questions: [{ ...ok, title: 5 }] }), [{ question: 1, code: 'bad_format' }]);
   assert.deepEqual(problems([]), [{ question: null, code: 'bad_format' }]);
   assert.deepEqual(problems(null), [{ question: null, code: 'bad_format' }]);
+});
+
+test('a question with a right answer needs one of its options marked', () => {
+  assert.deepEqual(problemsOf({ type: 'correct', correctId: 'b' }), []);
+  assert.deepEqual(problemsOf({ type: 'correct', correctId: '' }), ['no_correct_option']);
+  assert.deepEqual(problemsOf({ type: 'correct', correctId: 'gone' }), ['no_correct_option']);
+  assert.deepEqual(problemsOf({ type: 'single', correctId: '' }), []);
+});
+
+test('the right answer is imported and exported as a number counted from 1', () => {
+  const file = { title: 'T', questions: [{ type: 'correct', title: '2 + 2', options: ['3', '4'], correct: 2 }] };
+  const quiz = importQuiz(file);
+  assert.equal(quiz.questions[0].correctId, quiz.questions[0].options[1].id);
+  assert.equal(exportQuiz(quiz).questions[0].correct, 2);
+  assert.ok(!('correct' in exportQuiz(importQuiz({ title: 'T', questions: [{ type: 'yesno', title: 'X' }] })).questions[0]));
+  for (const correct of [0, 3, undefined]) {
+    assert.throws(() => importQuiz({ title: 'T', questions: [{ ...file.questions[0], correct }] }), { details: { problems: [{ question: 1, code: 'no_correct_option' }] } });
+  }
 });

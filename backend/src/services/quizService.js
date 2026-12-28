@@ -3,13 +3,17 @@ import { Game } from '../models/Game.js';
 import { Quiz } from '../models/Quiz.js';
 import { YES_NO, quizProblems } from './quizRules.js';
 
+/** A question as people see it while voting. The right answer is left out on purpose. */
 export const plainQuestion = ({ id, type, title, imageUrl, options, answerSeconds, resultSeconds }) => ({
   id, type, title, imageUrl, options: options.map((o) => ({ id: o.id, text: o.text })), answerSeconds, resultSeconds,
 });
 
+/** With the right answer: for the author, for copies and for the game itself. */
+export const fullQuestion = (question) => ({ ...plainQuestion(question), correctId: question.correctId ?? '' });
+
 /** Title, description and questions without anything from the database. */
 export const quizContent = (quiz) => ({
-  title: quiz.title, description: quiz.description, questions: quiz.questions.map(plainQuestion),
+  title: quiz.title, description: quiz.description, questions: quiz.questions.map(fullQuestion),
 });
 
 /** What the owner's editor gets. */
