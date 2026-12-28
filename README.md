@@ -84,6 +84,13 @@ cd frontend && npm ci && npm run dev     # http://localhost:5173, open this one
 | `TRUST_PROXY` | number of proxies in front, default 1. Limits on logins count by the address of the visitor, so it must be right |
 | `SECURE_COOKIES` | `false` only for development without https |
 
+## Is it running?
+
+`GET /api/health` is public and needs no sign-in, so it suits a monitoring tool such as Uptime Kuma.
+It answers `200 {"ok":true}` when the backend runs and is connected to MongoDB, otherwise `503`.
+
+Kubernetes has its own two checks inside the cluster: `/healthz` (the process answers) and `/readyz` (MongoDB is connected).
+
 ## Deployment
 
 1. In Harbor create the project `quizzer`. In GitHub add the secrets `HARBOR_USERNAME` and `HARBOR_PASSWORD`.
