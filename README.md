@@ -1,6 +1,9 @@
 # Quizzer
 
 [![Build and Deploy](https://img.shields.io/github/actions/workflow/status/Jozefwl/quizzer/build-deploy.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/Jozefwl/quizzer/actions/workflows/build-deploy.yml)
+[![Backend tests](https://img.shields.io/github/actions/workflow/status/Jozefwl/quizzer/tests-backend.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=backend%20tests)](https://github.com/Jozefwl/quizzer/actions/workflows/tests-backend.yml)
+[![Frontend tests](https://img.shields.io/github/actions/workflow/status/Jozefwl/quizzer/tests-frontend.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=frontend%20tests)](https://github.com/Jozefwl/quizzer/actions/workflows/tests-frontend.yml)
+[![Release](https://img.shields.io/github/v/release/Jozefwl/quizzer?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Jozefwl/quizzer/releases)
 [![react](https://img.shields.io/badge/react-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![vite](https://img.shields.io/badge/vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
 [![node.js](https://img.shields.io/badge/node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
@@ -23,11 +26,11 @@ The repository and the images are public, no account is needed.
 ```sh
 git clone https://github.com/Jozefwl/quizzer.git
 
-docker pull harbor.waldoserver.top/quizzer/frontend:0.1.0   # listens on port 3000
-docker pull harbor.waldoserver.top/quizzer/backend:0.1.0    # listens on port 5000
+docker pull harbor.waldoserver.top/quizzer/frontend:0.1.1   # listens on port 3000
+docker pull harbor.waldoserver.top/quizzer/backend:0.1.1    # listens on port 5000
 ```
 
-The newest version of each image is in [k8s/deployment_fe.yaml](k8s/deployment_fe.yaml) and [k8s/deployment_be.yaml](k8s/deployment_be.yaml).
+Every version has its commands in [Releases](https://github.com/Jozefwl/quizzer/releases).
 Both images must be behind one domain: `/api`, `/socket.io` and `/s/` go to the backend, everything else to the frontend,
 as in [k8s/ingress.yaml](k8s/ingress.yaml). The backend also needs the [settings](#settings-of-the-backend) below.
 
@@ -103,7 +106,8 @@ Kubernetes has its own two checks inside the cluster: `/healthz` (the process an
      --from-literal=JWT_SECRET="$(openssl rand -base64 48)"
    ```
 
-4. Run the workflow *Build and Deploy* with both versions. It tests, builds and pushes the images and commits the new versions.
+4. Run the workflow *Build and Deploy*. It tests, raises the version of both images (0.1.4 to 0.1.5, or check *minor* or *major*),
+   builds and pushes them, commits the new version and makes a GitHub release with the `docker pull` commands.
 5. Once: `kubectl apply -f k8s/argocd-application.yaml`. From then on ArgoCD follows the `main` branch.
 
 The network policy lets the backend out only to port 27017 and to DNS. A MongoDB on another port needs a change in `k8s/networkpolicy.yaml`.

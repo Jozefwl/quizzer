@@ -1,85 +1,106 @@
 name: Build and Deploy
 
+# Frontend and backend share one version, major.minor.patch, counted from k8s/deployment_*.yaml.
+# For 0.1.4:
+#   nothing checked -> 0.1.5
+#   minor           -> 0.2.0
+#   major           -> 1.0.0
+#   major and minor -> 1.1.0
 on:
   workflow_dispatch:
     inputs:
-      frontend_version:
-        description: "Frontend version (frontend/package.json + k8s image tag)"
-        required: true
-      backend_version:
-        description: "Backend version (backend/package.json + k8s image tag)"
-        required: true
+      minor:
+        description: "Raise the minor version (new features)"
+        type: boolean
+        default: false
+      major:
+        description: "Raise the major version (big change)"
+        type: boolean
+        default: false
 
 env:
   REGISTRY: harbor.waldoserver.top
   FE_IMAGE: harbor.waldoserver.top/quizzer/frontend
   BE_IMAGE: harbor.waldoserver.top/quizzer/backend
-  # Shell steps read the inputs from here. Pasting them straight into a script would allow running any command.
-  FE_VERSION: ${{ inputs.frontend_version }}
-  BE_VERSION: ${{ inputs.backend_version }}
 
 permissions:
   contents: read
 
-concurrency: release
+# Two runs at once would count the same version, so the second one waits.
+concurrency:
+  group: release
 
 jobs:
   test-backend:
-    runs-on: [self-hosted, k8s]
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - run: npm ci
-      # Starts a real MongoDB, downloaded once into the runner's cache.
-      - run: npm test
-
+    uses: ./.github/workflows/tests-backend.yml
   test-frontend:
-    runs-on: [self-hosted, k8s]
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - run: npm ci
-      - run: npm test
+    uses: ./.github/workflows/tests-frontend.yml
 
   release:
     needs: [test-backend, test-frontend]
     runs-on: [self-hosted, k8s]
+    # The built-in GITHUB_TOKEN is enough for the commit, the tag and the release.
     permissions:
       contents: write
     steps:
-      - name: Check versions
-        run: |
-          for version in "$FE_VERSION" "$BE_VERSION"; do
-            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a version like 1.2.3: $version"; exit 1; }
-          done
-
       - uses: actions/checkout@v4
+        with:
+          # The newest state of the branch, also when this run waited for another release.
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
 
+      - name: Compute version
+        env:
+          MINOR_UP: ${{ inputs.minor }}
+          MAJOR_UP: ${{ inputs.major }}
+        run: |
+          # The higher of both, in case they ever differ.
+          CURRENT=$(yq '.metadata.labels.version' k8s/deployment_fe.yaml k8s/deployment_be.yaml | grep -v '^---$' | sort -V | tail -n 1)
+          if ! [[ "$CURRENT" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Wrong version in k8s/deployment_*.yaml: $CURRENT"
+            exit 1
+          fi
+          IFS=. read -r MAJOR MINOR PATCH <<< "$CURRENT"
+
+          if [ "$MAJOR_UP" = "true" ]; then
+            MAJOR=$((MAJOR + 1))
+            MINOR=0
+            PATCH=0
+          fi
+          if [ "$MINOR_UP" = "true" ]; then
+            MINOR=$((MINOR + 1))
+            PATCH=0
+          fi
+          if [ "$MAJOR_UP" != "true" ] && [ "$MINOR_UP" != "true" ]; then
+            PATCH=$((PATCH + 1))
+          fi
+          VERSION="$MAJOR.$MINOR.$PATCH"
+
+          # A released version is never overwritten.
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ]; then
+            echo "::error::Version v$VERSION already exists."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Version: $CURRENT -> $VERSION" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Update versions
         run: |
-          npm version "$FE_VERSION" --no-git-tag-version --allow-same-version --prefix frontend
-          npm version "$BE_VERSION" --no-git-tag-version --allow-same-version --prefix backend
+          npm version "$VERSION" --no-git-tag-version --allow-same-version --prefix frontend
+          npm version "$VERSION" --no-git-tag-version --allow-same-version --prefix backend
 
-          yq -i '.metadata.labels.version = strenv(FE_VERSION)
-            | .spec.template.metadata.labels.version = strenv(FE_VERSION)
-            | .spec.template.spec.containers[0].image = strenv(FE_IMAGE) + ":" + strenv(FE_VERSION)' k8s/deployment_fe.yaml
-          yq -i '.metadata.labels.version = strenv(BE_VERSION)
-            | .spec.template.metadata.labels.version = strenv(BE_VERSION)
-            | .spec.template.spec.containers[0].image = strenv(BE_IMAGE) + ":" + strenv(BE_VERSION)' k8s/deployment_be.yaml
+          yq -i '.metadata.labels.version = strenv(VERSION)
+            | .spec.template.metadata.labels.version = strenv(VERSION)
+            | .spec.template.spec.containers[0].image = strenv(FE_IMAGE) + ":" + strenv(VERSION)' k8s/deployment_fe.yaml
+          yq -i '.metadata.labels.version = strenv(VERSION)
+            | .spec.template.metadata.labels.version = strenv(VERSION)
+            | .spec.template.spec.containers[0].image = strenv(BE_IMAGE) + ":" + strenv(VERSION)' k8s/deployment_be.yaml
+
+          # The docker pull commands in the README.
+          sed -i -E "s#(quizzer/(frontend|backend)):[0-9]+\.[0-9]+\.[0-9]+#\1:$VERSION#" README.md
 
       - name: Log in to Harbor
         uses: docker/login-action@v3
@@ -90,19 +111,47 @@ jobs:
 
       - name: Build and push frontend
         run: |
-          docker build --platform linux/amd64 -t "$FE_IMAGE:$FE_VERSION" frontend/
-          docker push "$FE_IMAGE:$FE_VERSION"
+          docker build --platform linux/amd64 -t "$FE_IMAGE:$VERSION" frontend/
+          docker push "$FE_IMAGE:$VERSION"
 
       - name: Build and push backend
         run: |
-          docker build --platform linux/amd64 -t "$BE_IMAGE:$BE_VERSION" backend/
-          docker push "$BE_IMAGE:$BE_VERSION"
+          docker build --platform linux/amd64 -t "$BE_IMAGE:$VERSION" backend/
+          docker push "$BE_IMAGE:$VERSION"
 
       - name: Commit and push for ArgoCD
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add frontend/package.json frontend/package-lock.json backend/package.json backend/package-lock.json k8s/deployment_fe.yaml k8s/deployment_be.yaml
-          git diff --cached --quiet && { echo "Versions did not change"; exit 0; }
-          git commit -m "GH Actions - Release FE $FE_VERSION, Release BE $BE_VERSION"
+          git add README.md frontend/package.json frontend/package-lock.json backend/package.json backend/package-lock.json k8s/deployment_fe.yaml k8s/deployment_be.yaml
+          git commit -m "GH Actions - Release $VERSION"
           git push
+
+      # The release also makes the tag, on the commit that deployed this version. GitHub adds the list of changes.
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export SHA=$(git rev-parse HEAD)
+          node -e '
+            const { VERSION, FE_IMAGE, BE_IMAGE, SHA } = process.env;
+            const body = [
+              "## Images", "", "```sh",
+              `docker pull ${FE_IMAGE}:${VERSION}`,
+              `docker pull ${BE_IMAGE}:${VERSION}`,
+              "```",
+            ].join("\n");
+            console.log(JSON.stringify({ tag_name: `v${VERSION}`, target_commitish: SHA, name: `v${VERSION}`, body, generate_release_notes: true }));
+          ' > "$RUNNER_TEMP/release.json"
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases" \
+            -d @"$RUNNER_TEMP/release.json" > /dev/null
+          {
+            echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
+            echo '```sh'
+            echo "docker pull $FE_IMAGE:$VERSION"
+            echo "docker pull $BE_IMAGE:$VERSION"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
