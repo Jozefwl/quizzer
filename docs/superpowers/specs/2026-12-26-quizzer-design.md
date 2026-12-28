@@ -75,13 +75,13 @@ Frontend si nový access token vypýta sám tesne pred vypršaním a tiež pri o
 
 **Quiz**: `uid`, `ownerId`, `title`, `description`, `questions[]`, `isTemplate`, `share` (bool), `shareId`, `revision`, `updatedAt`.
 
-**Question** (vnorená; od 28. 12. 2026 pribudol typ `correct` s jednou správnou možnosťou `correctId` a `single` má 2 až 8 možností): `id`, `type`, `title`, `imageUrl`, `options[{id, text}]`, `answerSeconds` (5 až 600, predvolene 15), `resultSeconds` (3 až 120, predvolene 8).
+**Question** (vnorená; od 28. 12. 2026 pribudol typ `correct` s jednou správnou možnosťou `correctId` a všetky typy okrem `yesno` majú 2 až 12 možností): `id`, `type`, `title`, `imageUrl`, `options[{id, text}]`, `answerSeconds` (5 až 600, predvolene 15), `resultSeconds` (3 až 120, predvolene 8).
 
 | Typ | Možnosti | Výber |
 |---|---|---|
 | `single` | 2 až 4, píše tvorca, editor ponúkne 4 | jedna |
 | `yesno` | pevne áno a nie, preložené podľa jazyka | jedna |
-| `multiple` | 2 až 8, píše tvorca | jedna a viac |
+| `multiple` | 2 až 12, píše tvorca | jedna a viac |
 
 **Game**: `uid`, `quizId`, `ownerId`, `joinCode`, `questions` (kópia v čase štartu, aby úprava kvízu nemenila bežiacu hru), `quizRunning`, `phase` (`lobby`, `question`, `result`, `finished`), `currentIndex`, `phaseEndsAt`, `startedAt`, `endedAt`.
 

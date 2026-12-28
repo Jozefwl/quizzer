@@ -70,7 +70,7 @@ cd frontend && npm ci && npm run dev     # http://localhost:5173, open this one
 }
 ```
 
-- `type`: `single` (one answer), `yesno` (options are given), `multiple` (several answers), `correct` (one answer, one option is right). All but `yesno` have 2 to 8 options.
+- `type`: `single` (one answer), `yesno` (options are given), `multiple` (several answers), `correct` (one answer, one option is right). All but `yesno` have 2 to 12 options.
 - `correct`: only for the type `correct`, the number of the right option counted from 1.
 - `answerSeconds`: 5 to 600, default 15. `resultSeconds`: 3 to 120, default 8.
 - `imageUrl`: optional, `https` only.
