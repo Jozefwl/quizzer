@@ -51,7 +51,7 @@ Jozef nechal výber na mne. Rozhodol reconnect: mobily v sále strácajú signá
 - `frontend/`: React, Vite, react-router, čisté CSS. Rovnaký `serve.mjs` princíp ako website-blog.
 - `backend/`: Node.js 24, Express 5, Socket.IO, Mongoose.
 - Každá časť má svoj `package.json`, `Dockerfile` a testy.
-- Backend beží v **jednej replike** (`strategy: Recreate`), lebo drží časovače a spojenia. Po reštarte si načíta bežiace hry z Monga a časovače obnoví podľa `phaseEndsAt`.
+- Backend beží v **jednej replike** (`RollingUpdate`, pri výmene bežia chvíľu dva a zosúladia sa cez MongoDB), lebo drží časovače a spojenia. Po reštarte si načíta bežiace hry z Monga a časovače obnoví podľa `phaseEndsAt`.
 
 ## 4. Vysvetlenie pre Jozefa
 

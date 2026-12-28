@@ -18,7 +18,7 @@ Read [DESIGN.md](DESIGN.md) first. Commands are in [README.md](README.md).
 - Someone else's quiz or game answers 404, never 403.
 - Player names go only to the creator of the game.
 - Every visible text is in `frontend/src/i18n`, in English and in Slovak. A test compares both files.
-- The backend has one replica with `Recreate`. More copies need shared timers first.
+- The backend has one replica and `RollingUpdate`. During an update two run at once, so a game must survive that: every move is a conditional update in MongoDB and `engine.sync()` picks up moves made by the other one.
 - Question pictures are only `https` links. Nothing is uploaded.
 - Every page except the phone voting screen has the footer "Design by Waldhauser".
 

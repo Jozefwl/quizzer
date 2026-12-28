@@ -79,7 +79,9 @@ lobby ──start──▶ question ──time──▶ result ──time──�
 - Pressing Start again in the lobby brings the newest text of the quiz into the waiting game. After the first question it stays fixed.
 - Percent = votes for the option / people who answered this question. With multiple choice the sum can pass 100 %.
 - Names are visible only to the creator: in the lobby, and at the answers in the final overview.
-- The backend runs as one copy. The timers of games are in its memory, two copies would fight over them.
+- The backend runs as one copy. During an update the new one starts before the old one stops, so two run for a moment.
+  Both have timers, but a move is one conditional change in MongoDB, so only one of them succeeds.
+  Every two seconds each one compares its timers with MongoDB and takes over what the other one moved.
   After a restart it reads running games from MongoDB and continues.
 
 ## Autosave

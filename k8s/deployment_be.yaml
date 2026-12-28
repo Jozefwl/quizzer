@@ -7,10 +7,15 @@ metadata:
     app: quizzer-backend
     version: 0.1.1
 spec:
-  # Exactly one. The timers of running games live in this process, two of them would fight over a game.
+  # One is enough. Two run only for a moment during an update, and they agree on running games
+  # through MongoDB. More of them permanently would delay people on the other one by up to two seconds.
   replicas: 1
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      # The new one must be ready before the old one goes.
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: quizzer-backend
