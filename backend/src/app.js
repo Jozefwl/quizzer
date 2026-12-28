@@ -27,7 +27,11 @@ export function createApp({ config, engine }) {
 
   // Kubernetes asks these two: "are you alive?" and "can you take traffic?".
   app.get('/healthz', (req, res) => res.json({ ok: true }));
-  app.get('/readyz', (req, res) => res.status(isDbReady() ? 200 : 503).json({ ok: isDbReady() }));
+  // The ingress sends only /api here, so monitoring from the internet has the same answer at /api/health.
+  app.get(['/readyz', '/api/health'], (req, res) => {
+    const ok = isDbReady();
+    res.set('Cache-Control', 'no-store').status(ok ? 200 : 503).json({ ok });
+  });
 
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());

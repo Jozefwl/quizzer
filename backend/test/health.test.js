@@ -19,10 +19,17 @@ test('broken JSON is a 400, not a crash', async () => {
   assert.deepEqual(await res.json(), { error: 'bad_json' });
 });
 
-test('healthz stays up while readyz follows the database', async () => {
+test('healthz stays up while readyz and the public health follow the database', async () => {
+  const health = await app.request('GET', '/api/health');
+  assert.equal(health.status, 200);
+  assert.deepEqual(health.body, { ok: true });
+  assert.equal(health.headers.get('cache-control'), 'no-store');
   assert.equal((await app.request('GET', '/healthz')).status, 200);
   assert.equal((await app.request('GET', '/readyz')).status, 200);
   await mongoose.disconnect();
   assert.equal((await app.request('GET', '/healthz')).status, 200);
   assert.equal((await app.request('GET', '/readyz')).status, 503);
+  const down = await app.request('GET', '/api/health');
+  assert.equal(down.status, 503);
+  assert.deepEqual(down.body, { ok: false });
 });
