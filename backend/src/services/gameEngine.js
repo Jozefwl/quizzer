@@ -22,10 +22,14 @@ const RETRY_MS = 2000;
  */
 export function createGameEngine({ clock }) {
   const timers = new Map(); // game uid -> timer
+  const known = new Map(); // game uid -> where the game was when its timer was set
   const online = new Map(); // game uid -> Map(player id -> number of open tabs)
   let onChange = () => {};
 
+  const placeOf = (game) => `${game.phase} ${game.currentIndex}`;
+
   function clearTimer(uid) {
+    known.delete(uid);
     clock.clearTimeout(timers.get(uid));
     timers.delete(uid);
   }
@@ -33,6 +37,7 @@ export function createGameEngine({ clock }) {
   function schedule(game) {
     clearTimer(game.uid);
     if (!game.quizRunning) return;
+    known.set(game.uid, placeOf(game));
     const closesAt = game.startedAt.getTime() + MAX_GAME_MS;
     const wakeAt = Math.min(game.phaseEndsAt?.getTime() ?? Infinity, closesAt);
     const seen = { phase: game.phase, index: game.currentIndex };
@@ -183,9 +188,27 @@ export function createGameEngine({ clock }) {
       return viewer.role === 'host' ? view.host() : view.player(viewer.playerId);
     },
 
-    /** After a restart of the backend: set the timers of all running games again. */
-    async resume() {
-      for (const game of await Game.find({ quizRunning: true })) schedule(game);
+    /**
+     * Compare our timers with the database. At the start it picks up all running games.
+     * Later it notices games moved by another backend: during an update the old and the new
+     * one run together for a moment, and people may be connected to either of them.
+     */
+    async sync() {
+      const running = await Game.find({ quizRunning: true }).select('uid phase currentIndex').lean();
+      const changed = new Set(known.keys());
+      for (const game of running) {
+        if (known.get(game.uid) === placeOf(game)) changed.delete(game.uid);
+        else changed.add(game.uid);
+      }
+      for (const uid of changed) {
+        // Read again, we may have moved the game ourselves in the meantime.
+        const game = await Game.findOne({ uid });
+        if (game?.quizRunning && known.get(uid) === placeOf(game)) continue;
+        if (game) schedule(game);
+        else clearTimer(uid);
+        if (!game?.quizRunning) online.delete(uid);
+        await onChange(uid);
+      }
     },
 
     /** Small update for the big screen between two phases. */

@@ -101,7 +101,7 @@ test('after a restart the game goes on where it was', async () => {
   await seconds(25);
   assert.deepEqual(await phase(), ['question', 0], 'nobody was there to move it');
   const restarted = createGameEngine({ clock: app.clock });
-  await restarted.resume();
+  await restarted.sync();
   await seconds(0);
   assert.deepEqual(await phase(), ['result', 0]);
   await seconds(8);
@@ -157,7 +157,7 @@ test('a timer that fires a moment too early never starts a waiting game', async 
   const hasty = { ...app.clock, setTimeout: (fn, ms) => app.clock.setTimeout(fn, ms - 1) };
   const engine = createGameEngine({ clock: hasty });
   app.engine.stop();
-  await engine.resume();
+  await engine.sync();
   await seconds(4 * 3600);
   engine.stop();
   const closed = await state();
@@ -179,4 +179,45 @@ test('a started game can be reopened even when its quiz is no longer ready', asy
   await app.engine.start(game.uid);
   quiz.questions[0].title = '';
   assert.equal((await app.engine.create(quiz)).uid, game.uid);
+});
+
+/** During a rolling update two backends run for a moment, over the same database. */
+function secondBackend() {
+  const told = [];
+  const other = createGameEngine({ clock: app.clock });
+  other.onChange((uid) => told.push(uid));
+  return { other, told };
+}
+
+test('a game moved by the old backend goes on in the new one', async () => {
+  const { other, told } = secondBackend();
+  await other.sync(); // the new one starts and sees a lobby
+  await app.engine.start(game.uid);
+  told.length = 0;
+  await other.sync();
+  assert.deepEqual(told, [game.uid], 'people connected to the new one hear about the question');
+  app.engine.stop(); // the old one is gone
+  await seconds(20);
+  assert.deepEqual(await phase(), ['result', 0]);
+  other.stop();
+});
+
+test('a game created by the old backend is taken over, a finished one is let go', async () => {
+  app.engine.stop();
+  await app.clear();
+  const { other, told } = secondBackend();
+  await other.sync();
+  game = await app.engine.create(await createQuiz(app, await registerUser(app)));
+  await other.sync();
+  await app.engine.start(game.uid);
+  await other.sync();
+  told.length = 0;
+  await other.sync();
+  assert.deepEqual(told, [], 'nothing new, nothing sent');
+  await app.engine.end(game.uid);
+  await other.sync();
+  assert.deepEqual(told, [game.uid]);
+  await other.sync();
+  assert.equal(told.length, 1);
+  other.stop();
 });
