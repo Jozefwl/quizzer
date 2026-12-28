@@ -7,12 +7,13 @@ import { Page } from '../components/Header.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { Menu } from '../components/Menu.jsx';
 import { QuestionEditor } from '../components/QuestionEditor.jsx';
+import { QuestionFilter } from '../components/QuestionFilter.jsx';
 import { ShareDialog } from '../components/ShareDialog.jsx';
 import { useI18n } from '../i18n/I18n.jsx';
 import { api } from '../lib/api.js';
 import { createAutosave } from '../lib/autosave.js';
 import { contentOf, dropDraft, keepDraft, lastSave, readDraft, sameContent, setLeaving } from '../lib/drafts.js';
-import { newQuestion, problemText } from '../lib/quiz.js';
+import { NO_FILTER, fitsFilter, newQuestion, problemText } from '../lib/quiz.js';
 import { NotFound } from './NotFound.jsx';
 import '../styles/creator.css';
 
@@ -48,7 +49,11 @@ export function Editor() {
   const [notice, setNotice] = useState(null);
   // True after somebody tried to start. Before that, nobody wants to see mistakes in a half-written question.
   const [checked, setChecked] = useState(Boolean(useLocation().state?.check));
-  const [jump, setJump] = useState(checked);
+  const [jump, setJump] = useState(checked ? 'first' : null); // a problem to go to after the next render
+  const [filter, setFilter] = useState(NO_FILTER);
+  // Which questions the filter let through (ids), null means all. Decided when the filter changes,
+  // not while typing, so a question does not vanish under somebody's hands.
+  const [shown, setShown] = useState(null);
   const [removed, setRemoved] = useState(null); // { question, index } for the undo button
   const latestProblems = useRef([]); // the same as `problems`, but known before the next render
   const revision = useRef(0);
@@ -123,8 +128,9 @@ export function Editor() {
 
   useEffect(() => {
     if (!jump || !quiz) return;
-    if (problems.length) goTo(problems[0], quiz.questions);
-    setJump(false);
+    const target = jump === 'first' ? problems[0] : jump;
+    if (target) goTo(target, quiz.questions);
+    setJump(null);
   }, [jump, quiz, problems]);
 
   if (error?.status === 404) return <NotFound />;
@@ -154,18 +160,34 @@ export function Editor() {
       setError(failure);
     }
   }
+  function applyFilter(next) {
+    setFilter(next);
+    const broken = new Set(problems.map((problem) => problem.question));
+    const active = next.text.trim() || next.kind !== 'all';
+    setShown(active ? new Set(quiz.questions.filter((q, i) => fitsFilter(q, broken.has(i + 1), next)).map((q) => q.id)) : null);
+  }
+  /** Go to a problem, also when the filter hides its question. */
+  function goToProblem(problem) {
+    applyFilter(NO_FILTER);
+    setJump(problem);
+  }
+  function addQuestion() {
+    setQuestions([...quiz.questions, newQuestion()]);
+    goToProblem({ question: quiz.questions.length + 1, code: 'no_question_title' });
+  }
   function removeQuestion(index) {
     setRemoved({ question: quiz.questions[index], index });
     setQuestions(quiz.questions.filter((_, i) => i !== index));
   }
   function undoRemove() {
     setQuestions(quiz.questions.toSpliced(removed.index, 0, removed.question));
+    if (shown) setShown(new Set([...shown, removed.question.id]));
     setRemoved(null);
   }
   const start = () => afterSave(async () => {
     if (latestProblems.current.length) {
       setChecked(true);
-      setJump(true);
+      goToProblem('first');
       return;
     }
     const { gameUid } = await api(`/api/quizzes/${uid}/games`, { method: 'POST' });
@@ -192,6 +214,8 @@ export function Editor() {
     // Throws away the unsaved change that lost.
     autosave.current.discard();
     show(newer);
+    setFilter(NO_FILTER);
+    setShown(null);
     setNewer(null);
   }
 
@@ -215,19 +239,23 @@ export function Editor() {
       <Field className="title" label={t('quiz_title')} value={quiz.title} maxLength={150} onChange={(e) => change({ title: e.target.value })} />
       <Field as="textarea" rows={2} label={t('quiz_description')} value={quiz.description} maxLength={1000} onChange={(e) => change({ description: e.target.value })} />
 
-      {quiz.questions.map((question, index) => (
-        <QuestionEditor key={question.id} question={question} number={index + 1} isLast={index === quiz.questions.length - 1}
+      {quiz.questions.length > 1 && (
+        <QuestionFilter questions={quiz.questions} broken={new Set(problems.map((p) => p.question).filter(Boolean)).size} filter={filter}
+          shown={shown && quiz.questions.filter((q) => shown.has(q.id)).length} onChange={applyFilter} />
+      )}
+      {quiz.questions.map((question, index) => (!shown || shown.has(question.id)) && (
+        <QuestionEditor key={question.id} question={question} number={index + 1} canMove={!shown} isLast={index === quiz.questions.length - 1}
           mistakes={checked ? problems.filter((p) => p.question === index + 1).map((p) => p.code) : []}
           onChange={(next) => setQuestions(quiz.questions.map((q) => (q.id === next.id ? next : q)))}
           onMove={(by) => move(index, by)}
           onRemove={() => removeQuestion(index)} />
       ))}
-      <button type="button" className="button quiet wide add-question" onClick={() => setQuestions([...quiz.questions, newQuestion()])}>{t('add_question')}</button>
+      <button type="button" className="button quiet wide add-question" onClick={addQuestion}>{t('add_question')}</button>
 
       {problems.length > 0 && (
         <aside className="problems">
           <strong>{t('fix_first')}</strong>
-          <ul>{problems.map((problem, i) => <li key={i}><button type="button" className="link-button" onClick={() => goTo(problem, quiz.questions)}>{problemText(problem, t)}</button></li>)}</ul>
+          <ul>{problems.map((problem, i) => <li key={i}><button type="button" className="link-button" onClick={() => goToProblem(problem)}>{problemText(problem, t)}</button></li>)}</ul>
         </aside>
       )}
 

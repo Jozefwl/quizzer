@@ -22,6 +22,17 @@ export const isHttpsUrl = (text) => URL.canParse(text) && new URL(text).protocol
 export const problemText = ({ question, code }, t) =>
   (question ? `${t('question_number', { number: question })}: ${t(`problem_${code}`)}` : t(`problem_${code}`));
 
+export const NO_FILTER = { text: '', kind: 'all' };
+// "vonavka" finds "voňavka", people often write without accents.
+const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Does the question fit the search and the chosen filter? Every word has to be somewhere in it. */
+export function fitsFilter(question, isBroken, { text, kind }) {
+  if (kind === 'broken' ? !isBroken : kind !== 'all' && question.type !== kind) return false;
+  const content = plain([question.title, ...question.options.map((option) => option.text)].join(' '));
+  return plain(text).split(/\s+/).every((word) => content.includes(word));
+}
+
 /** The example quiz in the language of the person. */
 export const exampleQuiz = (t) => ({
   title: t('example_title'),

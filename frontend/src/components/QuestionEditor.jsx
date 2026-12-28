@@ -5,7 +5,7 @@ import { Field } from './Field.jsx';
 import { Icon } from './Icon.jsx';
 
 /** One question in the editor. It never keeps its own copy, every change goes up through onChange. */
-export function QuestionEditor({ question, number, isLast, mistakes, onChange, onMove, onRemove }) {
+export function QuestionEditor({ question, number, isLast, canMove, mistakes, onChange, onMove, onRemove }) {
   const { t } = useI18n();
   const [wantsImage, setWantsImage] = useState(false);
   const set = (changes) => onChange({ ...question, ...changes });
@@ -26,8 +26,12 @@ export function QuestionEditor({ question, number, isLast, mistakes, onChange, o
           ))}
         </div>
         <div className="question-tools">
-          <button type="button" className="icon-button" disabled={number === 1} onClick={() => onMove(-1)} aria-label={t('move_up', { number })}><Icon name="up" /></button>
-          <button type="button" className="icon-button" disabled={isLast} onClick={() => onMove(1)} aria-label={t('move_down', { number })}><Icon name="down" /></button>
+          {canMove && (
+            <>
+              <button type="button" className="icon-button" disabled={number === 1} onClick={() => onMove(-1)} aria-label={t('move_up', { number })}><Icon name="up" /></button>
+              <button type="button" className="icon-button" disabled={isLast} onClick={() => onMove(1)} aria-label={t('move_down', { number })}><Icon name="down" /></button>
+            </>
+          )}
           <button type="button" className="icon-button" onClick={onRemove} aria-label={t('delete_question', { number })}><Icon name="trash" /></button>
         </div>
       </div>
