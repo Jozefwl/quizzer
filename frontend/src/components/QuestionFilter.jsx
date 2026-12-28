@@ -1,8 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useI18n } from '../i18n/I18n.jsx';
-import { NO_FILTER } from '../lib/quiz.js';
-
-const TYPES = ['single', 'yesno', 'multiple'];
+import { NO_FILTER, QUESTION_TYPES } from '../lib/quiz.js';
 
 /** Search and filters above the questions in the editor. */
 export function QuestionFilter({ questions, broken, filter, shown, onChange }) {
@@ -14,7 +12,7 @@ export function QuestionFilter({ questions, broken, filter, shown, onChange }) {
   }, [filter]);
   const kinds = [
     ['all', t('filter_all'), questions.length],
-    ...TYPES.map((type) => [type, t(`type_${type}`), questions.filter((q) => q.type === type).length]),
+    ...QUESTION_TYPES.map((type) => [type, t(`type_${type}`), questions.filter((q) => q.type === type).length]),
     ['broken', t('filter_broken'), broken],
   ].filter(([kind, , count]) => count > 0 || kind === filter.kind);
 

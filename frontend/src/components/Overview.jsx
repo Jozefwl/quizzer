@@ -32,7 +32,7 @@ export function Overview({ items }) {
           <p className="muted">{t('host_question_of', { index: i + 1, total: items.length })} · {t('overview_answered', { count: answered })}</p>
           <h2>{question.title}</h2>
           <QuestionImage url={question.imageUrl} />
-          <ResultBars question={question} options={options} />
+          <ResultBars question={question} options={options} correctId={question.correctId} />
         </section>
       ))}
       <button type="button" className="button autoscroll" data-autoscroll onClick={toggle}>

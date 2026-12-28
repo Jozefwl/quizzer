@@ -27,6 +27,7 @@ export const dropDraft = (uid) => localStorage.removeItem(keyOf(uid));
 export function sameContent(a, b) {
   const plain = ({ title, description, questions }) => JSON.stringify([title, description, questions.map((q) => [
     q.id, q.type, q.title, q.imageUrl, q.answerSeconds, q.resultSeconds,
+    q.type === 'correct' ? q.correctId : '',
     // Yes and no are fixed, the editor may still remember older options.
     q.type === 'yesno' ? [] : q.options.map((o) => [o.id, o.text]),
   ])]);

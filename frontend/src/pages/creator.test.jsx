@@ -106,7 +106,7 @@ test('a new question offers four options, yes-no offers none', async () => {
   expect(screen.getAllByLabelText(/^Option \d$/)).toHaveLength(4);
   expect(screen.getByLabelText('Time to answer (s)')).toHaveValue(15);
   expect(screen.getByLabelText('Time for results (s)')).toHaveValue(8);
-  expect(screen.queryByRole('button', { name: 'Add option' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Add option' })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('radio', { name: 'Yes or no' }));
   expect(screen.queryAllByLabelText(/^Option \d$/)).toHaveLength(0);
   await userEvent.click(screen.getByRole('radio', { name: 'Several answers' }));

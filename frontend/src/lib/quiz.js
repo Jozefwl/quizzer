@@ -1,11 +1,12 @@
 const newId = () => crypto.randomUUID().slice(0, 13);
-export const MAX_OPTIONS = { single: 4, multiple: 8 };
+export const QUESTION_TYPES = ['single', 'yesno', 'multiple', 'correct'];
+export const MAX_OPTIONS = 8;
 export const MIN_OPTIONS = 2;
 
 export const newOption = () => ({ id: newId(), text: '' });
 export const newQuestion = () => ({
   id: newId(), type: 'single', title: '', imageUrl: '', answerSeconds: 15, resultSeconds: 8,
-  options: Array.from({ length: 4 }, newOption),
+  options: Array.from({ length: 4 }, newOption), correctId: '',
 });
 
 /** Change the type. Written options stay, also behind "yes or no", in case the person changes their mind. */

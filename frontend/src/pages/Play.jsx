@@ -93,10 +93,24 @@ function Game({ ticket, onRefused }) {
       {state.phase === 'result' && (
         <>
           <h1 className="play-question">{state.question.title}</h1>
-          <ResultBars question={state.question} options={state.results.options} mine={state.yourAnswer ?? []} />
+          {state.results.correctId && <Verdict question={state.question} correctId={state.results.correctId} mine={state.yourAnswer} />}
+          <ResultBars question={state.question} options={state.results.options} correctId={state.results.correctId} mine={state.yourAnswer ?? []} />
         </>
       )}
     </>
+  );
+}
+
+/** Right or wrong, for questions that have a right answer. The server tells it only after the time is up. */
+function Verdict({ question, correctId, mine }) {
+  const { t } = useI18n();
+  const isRight = mine?.includes(correctId);
+  const index = question.options.findIndex((option) => option.id === correctId);
+  return (
+    <div className={`verdict ${isRight ? 'right' : ''}`} role="status">
+      <strong>{t(!mine ? 'play_no_answer' : isRight ? 'play_right' : 'play_wrong')}</strong>
+      {!isRight && <span>{t('play_right_is', { answer: `${letterOf(index)}: ${optionText(question.options[index], t)}` })}</span>}
+    </div>
   );
 }
 

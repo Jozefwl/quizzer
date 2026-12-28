@@ -121,7 +121,7 @@ export function HostGame() {
             <ul className="choices">
               {question.options.map((option, i) => <li key={option.id}><b>{letterOf(i)}</b><span>{optionText(option, t)}</span></li>)}
             </ul>
-          ) : <ResultBars question={question} options={state.results.options} />}
+          ) : <ResultBars question={question} options={state.results.options} correctId={state.results.correctId} />}
         </div>
         {status}
       </main>

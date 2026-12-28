@@ -33,6 +33,10 @@
 .choices li span { min-width: 0; }
 .choices b { color: var(--accent); }
 .playing .bars { font-size: clamp(1.2rem, 2vw, 1.9rem); }
+/* More than four results in one column would not fit on the screen. */
+@media (min-width: 861px) {
+  .playing .bars:has(li:nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8em 2.4em; font-size: clamp(1.1rem, 1.6vw, 1.6rem); align-items: start; }
+}
 .host-bottom { display: flex; align-items: flex-end; gap: 24px; padding: 0 var(--gutter) 24px; font-size: 1.2rem; }
 .host-bottom .host-controls { margin-left: auto; }
 .host-bottom .qr { width: clamp(110px, 12vw, 180px); flex: none; }
@@ -51,4 +55,14 @@
   .with-image:has(img), .choices, .choices:has(li:nth-child(3):last-child) { grid-template-columns: minmax(0, 1fr); }
   .with-image .question-image { max-width: 100%; }
   .host-bottom { flex-wrap: wrap; }
+}
+
+/* Laptops and older projectors are low. Everything of one question should fit without scrolling. */
+@media (max-height: 860px) {
+  .host-top { min-height: 76px; }
+  .clock { font-size: 3.4rem; }
+  .playing > main { gap: 20px; padding-block: 8px; }
+  .playing h1 { font-size: clamp(1.9rem, 3.8vw, 3.4rem); }
+  .host-bottom .qr { width: 112px; }
+  .host-bottom { padding-bottom: 16px; }
 }

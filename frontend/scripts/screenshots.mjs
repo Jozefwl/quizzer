@@ -23,6 +23,7 @@ const QUIZ = {
   questions: [
     { type: 'single', title: 'Which topic should we start with?', options: ['Pods and deployments', 'Networking', 'Storage', 'I came for the coffee'], answerSeconds: 60, resultSeconds: 60 },
     { type: 'yesno', title: 'Have you used Docker before?', answerSeconds: 6, resultSeconds: 3 },
+    { type: 'correct', title: 'What does a Service do?', options: ['Builds images', 'Gives pods one address', 'Stores passwords', 'Draws charts', 'Makes coffee'], correct: 2, answerSeconds: 60, resultSeconds: 60 },
     { type: 'multiple', title: 'What do you want to take home?', imageUrl: 'https://quizzer.invalid/picture.png', options: ['A working cluster', 'Notes', 'New friends'], answerSeconds: 60, resultSeconds: 3 },
   ],
 };
@@ -158,6 +159,20 @@ try {
   await shot(jana, 'phone-yesno-sk');
   await host.getByText('100 %').waitFor();
   await host.getByRole('heading', { name: QUIZ.questions[2].title }).waitFor();
+
+  // ---- a question with a right answer: a secret until the time is up ----
+  assert.doesNotMatch(await jana.locator('body').innerText(), /[Ss]právn/);
+  await jana.getByRole('button', { name: /Stores passwords/ }).click();
+  await jana.getByText('Odpoveď máme.').waitFor();
+  await shot(host, 'right-question');
+  await host.getByRole('button', { name: 'Close voting' }).click();
+  await host.getByText('Right answer').waitFor();
+  await shot(host, 'right-result-light');
+  await theme(host, 'dark'); await shot(host, 'right-result-dark'); await theme(host, 'light');
+  await jana.getByText('Nesprávne.').waitFor();
+  await shot(jana, 'phone-wrong-sk');
+  await host.getByRole('button', { name: 'Next question' }).click();
+  await host.getByRole('heading', { name: QUIZ.questions[3].title }).waitFor();
 
   // ---- multiple choice ----
   await jana.getByRole('button', { name: /A working cluster/ }).click();

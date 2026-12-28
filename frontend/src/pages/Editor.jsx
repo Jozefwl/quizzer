@@ -26,11 +26,12 @@ function goTo({ question, code }, questions) {
     return;
   }
   const section = document.getElementById(`question-${questions[question - 1]?.id}`);
-  const fields = [...(section?.querySelectorAll('.option input') ?? [])];
+  const fields = [...(section?.querySelectorAll('.option .field input') ?? [])];
   const target = {
     bad_image: section?.querySelector('input[type=url]'),
     bad_answer_seconds: section?.querySelectorAll('.times input')[0],
     bad_result_seconds: section?.querySelectorAll('.times input')[1],
+    no_correct_option: section?.querySelector('.right-mark input'),
     empty_option: fields.find((field) => !field.value.trim()),
   }[code];
   (target ?? section?.querySelector('textarea'))?.focus();
