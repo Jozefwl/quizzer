@@ -5,7 +5,7 @@ metadata:
   namespace: apps
   labels:
     app: quizzer-frontend
-    version: 0.3.0
+    version: 0.4.0
 spec:
   replicas: 2
   selector:
@@ -20,7 +20,7 @@ spec:
     metadata:
       labels:
         app: quizzer-frontend
-        version: 0.3.0
+        version: 0.4.0
     spec:
       automountServiceAccountToken: false
       nodeSelector:
@@ -29,7 +29,7 @@ spec:
         - name: harbor-credentials
       containers:
         - name: quizzer-frontend
-          image: harbor.waldoserver.top/quizzer/frontend:0.3.0
+          image: harbor.waldoserver.top/quizzer/frontend:0.4.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
