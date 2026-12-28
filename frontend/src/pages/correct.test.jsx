@@ -31,10 +31,10 @@ async function openEditor(question) {
   return server;
 }
 
-test('one answer can have up to 8 options', async () => {
+test('one answer can have up to 12 options', async () => {
   await openEditor({ ...QUESTION, type: 'single', correctId: '' });
-  for (let i = 0; i < 6; i++) await userEvent.click(screen.getByRole('button', { name: 'Add option' }));
-  expect(screen.getAllByLabelText(/^Option \d$/)).toHaveLength(8);
+  for (let i = 0; i < 10; i++) await userEvent.click(screen.getByRole('button', { name: 'Add option' }));
+  expect(screen.getAllByLabelText(/^Option \d+$/)).toHaveLength(12);
   expect(screen.queryByRole('button', { name: 'Add option' })).not.toBeInTheDocument();
 });
 

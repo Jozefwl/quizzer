@@ -173,8 +173,11 @@ function Vote({ state, emit }) {
           </button>
         ))}
       </div>
-      {multiple && <button type="button" className="play-button" disabled={timeUp || chosen.length === 0} onClick={() => submit(chosen)}>{t('play_send')}</button>}
-      <p className="play-status" role="status">{timeUp && status !== 'too_late' ? t('play_time_up') : status && t(`play_status_${status}`)}</p>
+      {/* Always in sight, also when the options need scrolling. */}
+      <div className="play-bottom">
+        <p className="play-status" role="status">{timeUp && status !== 'too_late' ? t('play_time_up') : status && t(`play_status_${status}`)}</p>
+        {multiple && <button type="button" className="play-button" disabled={timeUp || chosen.length === 0} onClick={() => submit(chosen)}>{t('play_send')}</button>}
+      </div>
     </>
   );
 }

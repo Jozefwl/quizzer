@@ -13,6 +13,10 @@
 .play-small { color: var(--muted); font-size: .95rem; }
 .play-top { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; color: var(--muted); }
 .play-top [role='timer'] { color: #fff; font-size: 2.4rem; font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums; }
+/* With many options the time, the send button and the status stay in sight while scrolling. */
+.play-top { position: sticky; top: 0; z-index: 1; padding: 6px 0; background: #000; }
+.play-bottom { position: sticky; bottom: 0; display: grid; gap: 8px; padding: 8px 0 12px; background: #000; }
+.play-options:has(button:nth-child(7)) button { min-height: 52px; padding-block: 8px; }
 .play-options { display: grid; gap: 10px; }
 .play-options button { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 12px 18px; border: 2px solid #5a5a5a; border-radius: 12px; background: #000; color: #fff; font-size: 1.15rem; font-weight: 550; text-align: left; overflow-wrap: anywhere; touch-action: manipulation; }
 .play-options button span { min-width: 0; }

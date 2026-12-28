@@ -1,6 +1,6 @@
 const newId = () => crypto.randomUUID().slice(0, 13);
 export const QUESTION_TYPES = ['single', 'yesno', 'multiple', 'correct'];
-export const MAX_OPTIONS = 8;
+export const MAX_OPTIONS = 12;
 export const MIN_OPTIONS = 2;
 
 export const newOption = () => ({ id: newId(), text: '' });
